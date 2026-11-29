@@ -3,6 +3,7 @@ import { dubaiToday } from "../lib/dubai-date";
 import { db, paymentsTable, propertiesTable, ownersTable, insertPaymentSchema, reservationsTable } from "@workspace/db";
 import { eq, and, or, ilike, sql, desc } from "drizzle-orm";
 import { pageParams, paged, likeTerm } from "../lib/paging";
+import { insertAuditLog } from "../lib/audit";
 
 const router = Router();
 
@@ -80,6 +81,7 @@ router.post("/payments", async (req,res)=>{
    } else if(body.type==="guest_payment") throw new Error("Choose a reservation for the payment");
    const [row]=await tx.insert(paymentsTable).values({...parsed.data,paidAt:body.status==="paid"?dubaiToday():null}).returning();return row;
   });
+  await insertAuditLog({ action: "create", entity: "payment", entityId: row.id, details: { after: row } });
   res.status(201).json({...row,amount:Number(row.amount)});
  } catch(e) {res.status(400).json({error:(e as Error).message});}
 });
@@ -92,6 +94,7 @@ router.patch("/payments/:id", async (req, res) => {
   if(!parsed.success) return res.status(400).json({error:parsed.error.message});
   const [row] = await db.update(paymentsTable).set(parsed.data).where(eq(paymentsTable.id, id)).returning();
   if (!row) return res.status(404).json({ error: "Not found" });
+  await insertAuditLog({ action: "update", entity: "payment", entityId: id, details: { before: existing, after: row } });
   res.json({ ...row, amount: parseFloat(row.amount || "0"), createdAt: row.createdAt.toISOString() });
 });
 
@@ -100,6 +103,7 @@ router.delete("/payments/:id", async (req, res) => {
   const [existing]=await db.select().from(paymentsTable).where(eq(paymentsTable.id,id));
   if(existing?.status==="paid") return res.status(409).json({error:"Posted payments cannot be deleted"});
   await db.delete(paymentsTable).where(eq(paymentsTable.id, id));
+  await insertAuditLog({ action: "delete", entity: "payment", entityId: id, details: { before: existing } });
   res.status(204).send();
 });
 

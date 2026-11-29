@@ -43,7 +43,7 @@ async function runMigrations() {
 }
 
 initializeDatabase().then(runMigrations).then(() => {
-  app.listen(port, process.env.HOST || "127.0.0.1", (err) => {
+  const server = app.listen(port, process.env.HOST || "127.0.0.1", (err) => {
     if (err) {
       logger.error({ err }, "Error listening on port");
       process.exit(1);
@@ -56,4 +56,21 @@ initializeDatabase().then(runMigrations).then(() => {
     // Monthly automatic owner statements: only owners with the setting on (off by default); AUTO_STATEMENTS=off stops the check.
     if (process.env.AUTO_STATEMENTS !== "off" && process.env.SYNC_SCHEDULER !== "off") startAutoStatements();
   });
+
+  // Finish in-flight requests on SIGTERM so a reload does not cut open calls. Sessions are tokens in the
+  // browser, so a restart does not log anyone out.
+  let stopping = false;
+  const shutdown = (signal: string) => {
+    if (stopping) return;
+    stopping = true;
+    logger.info({ signal }, "Shutting down gracefully");
+    const timeout = setTimeout(() => { logger.error("Graceful shutdown timed out"); process.exit(1); }, 8000);
+    server.close(async () => {
+      try { if ("end" in pool && typeof (pool as any).end === "function") await (pool as any).end(); } catch {}
+      clearTimeout(timeout);
+      process.exit(0);
+    });
+  };
+  process.on("SIGTERM", () => shutdown("SIGTERM"));
+  process.on("SIGINT", () => shutdown("SIGINT"));
 });

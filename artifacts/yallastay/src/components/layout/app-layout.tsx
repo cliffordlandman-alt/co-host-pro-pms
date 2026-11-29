@@ -116,7 +116,7 @@ const navGroups: { label: string; collapsible?: boolean; items: NavItem[] }[] = 
       // Dynamic Pricing (/pricing) stays hidden: its property list is hard-coded empty and its rules are not
       // applied to any rate, so it does nothing yet. The page, route and API are kept.
       { href: "/subscriptions",            icon: Crown,         label: "Subscriptions", ownerOnly: true },
-      { href: "/audit-log",                icon: Shield,        label: "Activity Log",  ownerOnly: true },
+      { href: "/audit-log",                icon: Shield,        label: "Activity Log",  role: ["admin", "super_admin"] },
       { href: "/system-health",            icon: Zap,           label: "System Health", ownerOnly: true },
     ],
   },

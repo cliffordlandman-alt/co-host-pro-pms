@@ -37,7 +37,7 @@ function OperatorToday(){
  const properties=source.properties.data || [],bookings=source.bookings.data || [],cleaning=source.cleaning.data || [],maintenance=source.maintenance.data || [];
  const model=useMemo(()=>makeToday(properties,bookings,cleaning,maintenance,today),[properties,bookings,cleaning,maintenance,today]);
  const isAdmin=['admin','super_admin'].includes(user?.role || '');
- const audit=usePMSData('audit-log',isAdmin,true),reviews=usePMSData('reviews',!['accountant','operations','reservations'].includes(user?.role || ''));
+ const audit=usePMSData('audit-log?kind=change&pageSize=10',isAdmin,true),reviews=usePMSData('reviews',!['accountant','operations','reservations'].includes(user?.role || ''));
  const busy=source.properties.isLoading || source.bookings.isLoading || source.cleaning.isLoading || source.maintenance.isLoading;
  const failed=source.properties.isError || source.bookings.isError || source.cleaning.isError || source.maintenance.isError;
  const limited=['reservations','accountant'].includes(user?.role || '');

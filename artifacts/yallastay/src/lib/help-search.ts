@@ -44,7 +44,7 @@ export const SCREENS: Screen[] = [
   { href: "/ai-assistant", label: "AI Assistant", keywords: "assistant" },
   { href: "/cleaner-app", label: "Cleaner App", keywords: "cleaner", role: ["cleaner", "admin", "manager"] },
   { href: "/subscriptions", label: "Subscriptions", keywords: "plan billing", role: ["super_admin"] },
-  { href: "/audit-log", label: "Activity Log", keywords: "audit history", role: ["super_admin"] },
+  { href: "/audit-log", label: "Activity Log", keywords: "audit history staff activity", role: ["admin", "super_admin"] },
   { href: "/system-health", label: "System Health", keywords: "health status", role: ["super_admin"] },
 ];
 

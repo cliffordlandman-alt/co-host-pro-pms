@@ -538,6 +538,7 @@ router.post("/accounting/statements/generate", asyncHandler(async (req,res)=>{
  const propertyId = req.body?.propertyId == null || req.body.propertyId === "" ? null : parseId(String(req.body.propertyId));
  if (req.body?.propertyId != null && req.body.propertyId !== "" && propertyId === null) return res.status(400).json({error:"Invalid property"});
  const result=await refreshOwnerStatements(month, propertyId ? { propertyIds: [propertyId] } : {});
+ await insertAuditLog({ action: "create", entity: "owner_statement", entityId: propertyId ?? 0, details: { after: { month, propertyId, result } }, performedBy: req.headers["x-user-id"] as string });
  return res.json(result);
 }));
 
@@ -653,6 +654,7 @@ router.patch("/accounting/statements/:id", asyncHandler(async (req, res) => {
     return updated;
   });
   if("error" in row) return res.status(400).json({error:row.error});
+  await insertAuditLog({ action: "update", entity: "owner_statement", entityId: id, details: { before: { status: existing.status, notes: existing.notes, paidAt: existing.paidAt, sentAt: existing.sentAt }, after: { status: row.status, notes: row.notes, paidAt: row.paidAt, sentAt: row.sentAt } }, performedBy: req.headers["x-user-id"] as string });
   return res.json({...row,ownerPayout:Number(row.ownerPayout),grossRevenue:Number(row.grossRevenue)});
 }));
 

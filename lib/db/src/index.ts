@@ -10,7 +10,7 @@ import * as schema from "./schema";
 const local = !process.env.DATABASE_URL;
 if (local && process.env.NODE_ENV === "production") throw new Error("DATABASE_URL is required in production");
 const localClient = local ? new PGlite(path.resolve(process.env.LOCAL_DATA_DIR || ".local-data", "postgres")) : null;
-const remotePool = local ? null : new pg.Pool({ connectionString: process.env.DATABASE_URL });
+const remotePool = local ? null : new pg.Pool({ connectionString: process.env.DATABASE_URL, application_name: "yallapms-api" });
 export const db = (localClient ? drizzleLocal(localClient, { schema }) : drizzle(remotePool!, { schema })) as ReturnType<typeof drizzle<typeof schema>>;
 export const pool = localClient ? { query: (query: string, params?: any[]) => localClient.query(query, params) } : remotePool!;
 export async function initializeDatabase() {

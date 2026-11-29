@@ -225,6 +225,20 @@
       "when": 1790900031000,
       "tag": "0031_yalla_owner_funds_paid_out",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1791000032000,
+      "tag": "0032_audit_trail",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1791000033000,
+      "tag": "0033_audit_triggers",
+      "breakpoints": true
     }
   ]
 }

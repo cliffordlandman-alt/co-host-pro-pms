@@ -2,6 +2,7 @@ import type { Request, Response, NextFunction } from 'express';
 import { db, usersTable, ownersTable, propertiesTable, reservationsTable, ownerStatementsTable, staffTable, cleaningTasksTable, maintenanceTicketsTable, ownerPayoutsTable } from '@workspace/db';
 import { eq, and, inArray, ne, sql } from 'drizzle-orm';
 import { getTokenPayload } from './auth-middleware';
+import { setAuditUser } from './audit-context';
 import { verifyBotKey, getConfig } from './ai-staff-store';
 import { botEnabled, canRead } from '../../../../lib/ai-staff.mjs';
 
@@ -30,6 +31,7 @@ export async function apiAccess(req: Request, res: Response, next: NextFunction)
     const cfg = await getConfig();
     if (!botEnabled(cfg, bot)) return res.status(403).json({error:'This bot is switched off for this company'});
     res.locals.bot = bot;
+    setAuditUser({ bot });
     if (req.path.startsWith('/ai-staff/bot/')) return next();
     if (req.method === 'GET' && canRead(bot, req.path)) return next();
     return res.status(403).json({error:'Bots can read their own pages only; send changes as proposals (POST /api/ai-staff/bot/proposals)'});
@@ -61,6 +63,7 @@ export async function apiAccess(req: Request, res: Response, next: NextFunction)
   const [user] = await db.select({id:usersTable.id,email:usersTable.email,role:usersTable.role,status:usersTable.status}).from(usersTable).where(eq(usersTable.id,token.id));
   if (!user || user.status !== 'active') return res.status(401).json({error:'Account is inactive'});
   res.locals.user = user;
+  setAuditUser({ id: user.id, email: user.email, role: user.role });
   req.headers['x-user-id'] = String(user.id);
   if (['admin','super_admin'].includes(user.role)) return next();
   const root = req.path.split('/')[1];

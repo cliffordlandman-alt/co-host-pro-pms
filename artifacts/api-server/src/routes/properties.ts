@@ -115,7 +115,7 @@ router.post("/properties", checkPropertyLimit, asyncHandler(async (req, res) => 
     action: "create",
     entity: "property",
     entityId: row.id,
-    details: row,
+    details: { after: row },
     performedBy: req.headers["x-user-id"] as string,
   });
 
@@ -173,6 +173,7 @@ router.post("/properties/batch", checkPropertyLimit, asyncHandler(async (req, re
         return { row, feeRow: await saveFeeFields(tx, row, fees) };
       });
       created.push({ ...stripLegacy(row), ...feeFieldsFrom(feeRow), createdAt: row.createdAt.toISOString() });
+      await insertAuditLog({ action: "create", entity: "property", entityId: row.id, details: { after: row, source: "batch" }, performedBy: req.headers["x-user-id"] as string });
 
       if (row.airbnbListingId) {
         await db.update(importLogsTable)
@@ -220,7 +221,7 @@ router.patch("/properties/:id", asyncHandler(async (req, res) => {
       const [row] = Object.keys(propertyData).length
         ? await tx.update(propertiesTable).set(propertyData).where(eq(propertiesTable.id, id)).returning()
         : await tx.select().from(propertiesTable).where(eq(propertiesTable.id, id));
-      return { row, cur, feeRow: await saveFeeFields(tx, row, fees) };
+      return { row, before: current, cur, feeRow: await saveFeeFields(tx, row, fees) };
     });
   } catch (e) {
     if (e instanceof CurrencyChangeRefused) return res.status(409).json({ error: e.message });
@@ -230,11 +231,13 @@ router.patch("/properties/:id", asyncHandler(async (req, res) => {
   const { row, feeRow } = result;
   if (result.cur?.changed) await insertAuditLog({ action: "update", entity: "property_currency", entityId: id, details: result.cur, performedBy: req.headers["x-user-id"] as string });
 
+  const archived = result.before?.status !== "archived" && row.status === "archived";
+  const restored = result.before?.status === "archived" && row.status === "active";
   await insertAuditLog({
-    action: "update",
+    action: archived ? "archive" : restored ? "restore" : "update",
     entity: "property",
     entityId: id,
-    details: req.body,
+    details: { before: result.before, after: row },
     performedBy: req.headers["x-user-id"] as string,
   });
 
@@ -269,6 +272,7 @@ router.delete("/properties/:id", asyncHandler(async (req, res) => {
     action: "delete",
     entity: "property",
     entityId: id,
+    details: { before: { id } },
     performedBy: req.headers["x-user-id"] as string,
   });
 

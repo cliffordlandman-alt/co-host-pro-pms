@@ -603,7 +603,7 @@ router.post("/reservations", asyncHandler(async (req, res) => {
   const parsed = insertReservationSchema.safeParse(input);
   if (!parsed.success) return res.status(400).json({error:parsed.error.message});
   const row = await saveBooking(parsed.data);
-  await insertAuditLog({action:"create",entity:"reservation",entityId:row.id,performedBy:req.headers["x-user-id"] as string});
+  await insertAuditLog({action:"create",entity:"reservation",entityId:row.id,details:{after:row},performedBy:req.headers["x-user-id"] as string});
   return res.status(201).json(formatReservation(row));
  } catch(e) { return res.status(400).json({error:(e as Error).message}); }
 }));
@@ -623,7 +623,7 @@ router.patch("/reservations/:id", asyncHandler(async (req,res)=>{
   const parsed = insertReservationSchema.safeParse(input);
   if(!parsed.success) return res.status(400).json({error:parsed.error.message});
   const row = await saveBooking(parsed.data,id);
-  await insertAuditLog({action:"update",entity:"reservation",entityId:id,performedBy:req.headers["x-user-id"] as string});
+  await insertAuditLog({action:"update",entity:"reservation",entityId:id,details:{before:existing,after:row},performedBy:req.headers["x-user-id"] as string});
   return res.json(formatReservation(row));
  } catch(e) {return res.status(400).json({error:(e as Error).message});}
 }));

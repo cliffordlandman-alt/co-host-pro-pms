@@ -1,5 +1,7 @@
 import taskCentreRouter from "./task-centre";
 import { apiAccess } from "../lib/api-access";
+import { auditContextMiddleware } from "../lib/audit-context";
+import { financeViewLog } from "../lib/finance-view-log";
 import airbnbImportRouter from "./airbnb-import";
 import { Router, type IRouter } from "express";
 import storageRouter from "./storage";
@@ -44,7 +46,9 @@ import { scheduleDraftRefresh } from "../lib/owner-statements";
 
 const router: IRouter = Router();
 
+router.use(auditContextMiddleware);
 router.use(apiAccess);
+router.use(financeViewLog);
 // Keep draft owner statements current after any successful change (see lib/owner-statements.ts).
 router.use((req, res, next) => {
   if (!["GET", "HEAD", "OPTIONS"].includes(req.method) && !/^\/auth\/|^\/session\//.test(req.path)) res.on("finish", () => { if (res.statusCode < 400) scheduleDraftRefresh(); });
