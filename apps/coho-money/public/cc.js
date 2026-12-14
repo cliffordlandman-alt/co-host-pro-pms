@@ -56,7 +56,7 @@ async function renderFinance(m,cs){
 function finOverview(){const out=[countStrip()];
  if(!FIN||!FIN.overview){out.push(sec('Overview',null,h('p',{class:'note'},NA+': the overview could not be loaded.')));return out}
  const O=FIN.overview;
- for(const [c,f] of Object.entries(O.currencies)){
+ for(const [c,f] of Object.entries(O.currencies).sort((x,y)=>(x[0]==='AED'?0:1)-(y[0]==='AED'?0:1))){
   const cash=f.availableCash;
   const s=sec(c==='AED'?'AED \u00b7 Dubai':'ZAR \u00b7 South Africa',O.month+' \u00b7 confirmed figures unless marked forecast');
   s.append(h('div',{class:'xg'},
@@ -71,7 +71,7 @@ function finOverview(){const out=[countStrip()];
    xc('Monthly revenue target',f.revenueTarget?pct(f.revenueTarget.pct):NS,f.revenueTarget?m2(c,f.companyRevenueMonth)+' of '+m2(c,f.revenueTarget.target):'Set it in Business Progress \u203a Targets'),
    xc('Month-end cash (forecast)',f.monthEndCash==null?NA:m2(c,f.monthEndCash),f.monthEndNote)));
   if(f.revenueTarget)s.append(bar(f.revenueTarget.pct));
-  s.append(h('div',{class:'flow'},h('div',{class:'g'},h('span',{},'Gross booking revenue'),h('b',{},m2(c,f.grossBookingRevenueMonth)),h('span',{},'What guests paid (net of channel fees)')),h('div',{class:'c'},h('span',{},'Company earnings'),h('b',{},m2(c,f.companyRevenueMonth)),h('span',{},'Our share: management fee or full lease income')),h('div',{class:'o'},h('span',{},'Belongs to owners'),h('b',{},m2(c,f.ownerShareMonth)),h('span',{},'Owner share, never counted as company income'))));
+  s.append(h('div',{class:'flow'},h('div',{class:'g'},h('span',{},'Gross booking revenue'),h('b',{},m2(c,f.grossBookingRevenueMonth)),h('span',{},'What guests paid (net of channel fees)')),h('div',{class:'c'},h('span',{},'Company earnings'),h('b',{},m2(c,f.companyRevenueMonth)),h('span',{},f.companyFixedMonth?'Our share of these bookings '+m2(c,f.companyFromGrossMonth)+' + fixed company amounts with no booking total '+m2(c,f.companyFixedMonth):'Our share: management fee or full lease income')),h('div',{class:'o'},h('span',{},'Belongs to owners'),h('b',{},m2(c,f.ownerShareMonth)),h('span',{},'Owner share, never counted as company income'))));
   out.push(s)}
  return out}
 function finCash(){const out=[];for(const c of ['AED','ZAR']){const cur=D.currencies[c];if(!cur)continue;out.push(sec(c==='AED'?'AED cash flow':'ZAR cash flow',c==='AED'?'UAE dirhams.':'South African rand. Never added to AED.',summaryCards(cur),monthTable(cur),h('p',{class:'note'},'Bookings count in the check-in month. "Extra" is a forecast to reach the target occupancy, not booked money.')))}out.push(bankForm());return out}

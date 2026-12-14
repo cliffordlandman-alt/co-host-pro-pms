@@ -28,6 +28,7 @@ const S = compute({ properties: [{ id: 1, name: 'M', status: 'active' }, { id: 2
 const F = CC.financeOverview(S, [], '2026-12-15').currencies.AED;
 ok('company revenue = compute confirmedIn', () => assert.equal(F.companyRevenueMonth, S.currencies.AED.months[0].confirmedIn));
 ok('gross = company + owners', () => { assert.equal(F.grossBookingRevenueMonth, 1500); assert.equal(F.companyRevenueMonth, 650); assert.equal(F.ownerShareMonth, 850); });
+ok('company split adds up', () => assert.equal(F.companyFromGrossMonth + F.companyFixedMonth, F.companyRevenueMonth));
 ok('net profit = revenue - rent', () => assert.equal(F.netProfitMonth, 350));
 ok('month-end forecast only with this month\'s bank figure', () => { assert.ok(F.monthEndCash !== null); const F2 = CC.financeOverview({ ...S, currencies: { AED: { ...S.currencies.AED, bank: { amount: 1, asOf: '2026-10-01' } } } }, [], '2026-12-15').currencies.AED; assert.equal(F2.monthEndCash, null); });
 ok('booking without amount is outstanding', () => assert.equal(F.outstanding.bookingsWithoutAmount, 1));

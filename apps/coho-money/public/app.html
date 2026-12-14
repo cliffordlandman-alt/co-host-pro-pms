@@ -202,7 +202,7 @@ $('#opsCard').addEventListener('click',e=>{if(!e.currentTarget.dataset.ready){e.
 let curView=null;
 function route(){const hs=location.hash;const fin=hs.startsWith('#finances')||hs==='#bank';const prog=hs.startsWith('#progress');const v=fin?'fin':prog?'prog':'hub';
  $('#hub').classList.toggle('hide',fin||prog);$('#main').classList.toggle('hide',!fin);$('#prog').classList.toggle('hide',!prog);$('#sync').classList.toggle('hide',!fin);$('#home').classList.toggle('hide',!(fin||prog));
- $('#ttl').textContent=fin?'The Co-Host · Finances':prog?'The Co-Host · Business Progress':'The Co-Host';
+ $('#ttl').textContent=fin?'The Co-Host · Finances':prog?'The Co-Host · Progress':'The Co-Host';
  if(fin&&D&&window.CC){lastKey=null;load().catch(()=>{})}
  if(prog&&window.CC)CC.renderProgress();
  if(curView&&curView!==v)window.scrollTo(0,0);curView=v;

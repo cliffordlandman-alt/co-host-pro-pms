@@ -172,6 +172,7 @@ export function financeOverview(S, targets, today) {
     const bm = bk.filter((b) => b.month === mk);
     const gross = r2(bm.filter((b) => b.net != null).reduce((a, b) => a + b.net, 0));
     const ownerShare = r2(bm.filter((b) => b.net != null && b.company != null).reduce((a, b) => a + (b.net - b.company), 0));
+    const companyFromGross = r2(bm.filter((b) => b.net != null && b.company != null).reduce((a, b) => a + b.company, 0));
     const rentAll = (S.rent || []).filter((r) => r.currency === ccy);
     const in30 = rentAll.filter((r) => r.state === 'upcoming' && dayNum(r.due) - dayNum(today) <= 30);
     const notMarked = rentAll.filter((r) => r.state === 'issued-not-marked-paid');
@@ -194,6 +195,7 @@ export function financeOverview(S, targets, today) {
       grossBookingRevenueMonth: gross,
       companyRevenueMonth: m0.confirmedIn,
       ownerShareMonth: ownerShare,
+      companyFromGrossMonth: companyFromGross, companyFixedMonth: r2(m0.confirmedIn - companyFromGross),
       companyExpensesMonth: m0.rentOut,
       expensesNote: 'Only rent cheques from YallaPMS lease schedules are tracked as company expenses. Other costs are not recorded in this system yet.',
       ownerDrawMonth: m0.draw ?? null,
