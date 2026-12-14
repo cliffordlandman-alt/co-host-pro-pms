@@ -35,6 +35,10 @@ const navGroups: { label: string; collapsible?: boolean; items: NavItem[] }[] = 
     ],
   },
   {
+    label: "Operations",
+    items: [{ href: "/business-progress", icon: BarChart2, label: "Business Progress", role: ["admin", "super_admin"] }],
+  },
+  {
     label: "Money",
     items: [
       { href: "/income",                    icon: PieChart,     label: "Income per property" },
