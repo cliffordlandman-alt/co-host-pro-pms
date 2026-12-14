@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import pg from 'pg';
 import { compute, dubaiToday } from './compute.mjs';
+import * as CC from './command.mjs'; // Business Command Centre (15 Dec 2026)
 
 const __dir = path.dirname(fileURLToPath(import.meta.url));
 const PORT = +(process.env.PORT || 3050);
@@ -27,6 +28,7 @@ const MEDIA_DIR = path.join(__dir, 'public', 'media');
 const sessionKey = fs.readFileSync(path.join(DATA, 'session.key'));
 const LOGIN_HTML = fs.readFileSync(path.join(__dir, 'public', 'login.html'), 'utf8');
 const APP_HTML = fs.readFileSync(path.join(__dir, 'public', 'app.html'), 'utf8');
+const CC_JS = fs.readFileSync(path.join(__dir, 'public', 'cc.js'), 'utf8');
 
 // ---------- local store (comments, bank balance history)
 const db = new DatabaseSync(path.join(DATA, 'coho.db'));
@@ -39,6 +41,10 @@ CREATE TABLE IF NOT EXISTS bank_balances (id INTEGER PRIMARY KEY AUTOINCREMENT, 
 if (process.env.BANK_SEED_JSON && !db.prepare('SELECT 1 FROM bank_balances LIMIT 1').get()) {
   try { const b = JSON.parse(process.env.BANK_SEED_JSON); db.prepare('INSERT INTO bank_balances (currency,amount,as_of,note,set_by,set_at) VALUES (?,?,?,?,?,?)').run(b.currency || 'AED', +b.amount, b.as_of, b.note || 'seed', 'system', new Date().toISOString()); } catch (e) { console.error('bank seed failed:', e.message); }
 }
+CC.migrate(db); CC.seed(db);
+// Preview mode: BANK_DB_RO points at the live database, opened read-only, so bank balances always match the live page.
+const bankDb = process.env.BANK_DB_RO ? new DatabaseSync(process.env.BANK_DB_RO, { readOnly: true }) : db;
+const PREVIEW = !!process.env.PREVIEW_LABEL;
 // A file drop also works: /var/lib/coho-money/bank_balance.json = {"currency":"AED","amount":12345.67,"as_of":"2026-11-30","note":"..."} (read each poll, then renamed to .done)
 function ingestBankFile() {
   const f = path.join(DATA, 'bank_balance.json');
@@ -51,6 +57,7 @@ function ingestBankFile() {
   } catch (e) { console.error('bank file ingest failed:', e.message); }
 }
 function saveBank(currency, amount, asOf, note, by) {
+  if (bankDb !== db) throw new Error('Preview: set the bank balance on the live money page.');
   currency = String(currency || '').toUpperCase();
   amount = Number(amount);
   if (!['AED', 'ZAR'].includes(currency)) throw new Error('currency must be AED or ZAR');
@@ -62,7 +69,7 @@ function saveBank(currency, amount, asOf, note, by) {
 function bankLatest() {
   const out = {};
   for (const c of ['AED', 'ZAR']) {
-    const r = db.prepare('SELECT amount,as_of,note,set_by,set_at FROM bank_balances WHERE currency=? ORDER BY as_of DESC, id DESC LIMIT 1').get(c);
+    const r = bankDb.prepare('SELECT amount,as_of,note,set_by,set_at FROM bank_balances WHERE currency=? ORDER BY as_of DESC, id DESC LIMIT 1').get(c);
     if (r) out[c] = { amount: r.amount, asOf: r.as_of, note: r.note, setBy: r.set_by, setAt: r.set_at };
   }
   return out;
@@ -267,6 +274,7 @@ http.createServer(async (req, res) => {
     }
     if (p === '/logout' && req.method === 'POST') return send(res, 200, { ok: true }, undefined, { 'Set-Cookie': `coho_session=; Path=${BASE}; HttpOnly; Secure; SameSite=Lax; Max-Age=0` });
 
+    if (p === '/cc.js') { if (!sess) return send(res, 401, 'not signed in', 'text/plain'); return send(res, 200, CC_JS, 'text/javascript; charset=utf-8'); }
     if (p === '/' || p === '/index.html') return send(res, 200, sess ? APP_HTML : LOGIN_HTML, 'text/html; charset=utf-8');
 
     const mm = /^\/media\/([a-z0-9-]+\.jpg)$/.exec(p);
@@ -276,10 +284,11 @@ http.createServer(async (req, res) => {
       return send(res, 200, buf, 'image/jpeg', { 'Cache-Control': 'private, max-age=86400' });
     }
 
+    if (p === '/api/cc/agent-update' && req.method === 'POST') { const r = await CC.agentUpdate(req, db, readBody); return send(res, r.code, r.data); } // agents use their own bearer token
     if (p.startsWith('/api/')) {
       if (!sess) return send(res, 401, { error: 'Not signed in.' });
       if (req.method !== 'GET' && req.headers['x-requested-with'] !== 'coho') return send(res, 403, { error: 'Bad request.' });
-      if (p === '/api/me') return send(res, 200, { user: sess.user, role: sess.role });
+      if (p === '/api/me') return send(res, 200, { user: sess.user, role: sess.role, preview: PREVIEW });
       if (p === '/api/summary' && req.method === 'GET') {
         if (!snap || Date.now() - snap.at.getTime() > 60000) await poll();
         if (!snap) return send(res, 503, { error: 'YallaPMS data not available yet: ' + snapErr });
@@ -304,7 +313,12 @@ http.createServer(async (req, res) => {
         try { saveBank(b.currency, b.amount, b.as_of, b.note, sess.user); } catch (e) { return send(res, 400, { error: e.message }); }
         return send(res, 200, { ok: true, bank: bankLatest() });
       }
-      if (p === '/api/bank/history' && req.method === 'GET') return send(res, 200, db.prepare('SELECT id,currency,amount,as_of,note,set_by,set_at FROM bank_balances ORDER BY id DESC LIMIT 50').all());
+      if (p.startsWith('/api/cc/')) {
+        const r = await CC.handle(p, req, { db, sess, readBody, bankHistory: () => bankDb.prepare('SELECT id,currency,amount,as_of,note,set_by,set_at FROM bank_balances ORDER BY id DESC LIMIT 200').all(),
+          getSummary: async () => { if (!snap || Date.now() - snap.at.getTime() > 60000) await poll(); return snap ? summary() : null; } });
+        return send(res, r.code, r.data);
+      }
+      if (p === '/api/bank/history' && req.method === 'GET') return send(res, 200, bankDb.prepare('SELECT id,currency,amount,as_of,note,set_by,set_at FROM bank_balances ORDER BY id DESC LIMIT 50').all());
       return send(res, 404, { error: 'not found' });
     }
     return send(res, 404, 'not found', 'text/plain');

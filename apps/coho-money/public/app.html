@@ -80,6 +80,7 @@ header .top{min-height:34px}.ttl{display:flex;align-items:center;gap:10px;min-wi
 <section class="strip" aria-label="Guest reviews"><h3>Kind words from <b>Airbnb guests</b></h3><div class="marq rev" id="rvMarq"><div class="track" id="rvTrack"></div></div></section>
 </div>
 <main id="main" class="hide"></main>
+<main id="prog" class="hide"></main>
 <footer>Powered by LaunchRiot<br><span>Private company data. Forecast figures are estimates, not bank money.</span></footer>
 <script>
 const $=(s,r=document)=>r.querySelector(s);
@@ -199,9 +200,11 @@ function renderHub(){if(!D)return;
  const o=$('#opsCard');if(D.operationsUrl){o.setAttribute('href',D.operationsUrl);o.dataset.ready='1'}}
 $('#opsCard').addEventListener('click',e=>{if(!e.currentTarget.dataset.ready){e.preventDefault();$('#opsCard .pill').textContent='Connecting… tap again in a second'}});
 let curView=null;
-function route(){const hs=location.hash;const fin=hs==='#finances'||hs==='#bank';const v=fin?'fin':'hub';
- $('#hub').classList.toggle('hide',fin);$('#main').classList.toggle('hide',!fin);$('#sync').classList.toggle('hide',!fin);$('#home').classList.toggle('hide',!fin);
- $('#ttl').textContent=fin?'The Co-Host · Finances':'The Co-Host';
+function route(){const hs=location.hash;const fin=hs.startsWith('#finances')||hs==='#bank';const prog=hs.startsWith('#progress');const v=fin?'fin':prog?'prog':'hub';
+ $('#hub').classList.toggle('hide',fin||prog);$('#main').classList.toggle('hide',!fin);$('#prog').classList.toggle('hide',!prog);$('#sync').classList.toggle('hide',!fin);$('#home').classList.toggle('hide',!(fin||prog));
+ $('#ttl').textContent=fin?'The Co-Host · Finances':prog?'The Co-Host · Business Progress':'The Co-Host';
+ if(fin&&D&&window.CC){lastKey=null;load().catch(()=>{})}
+ if(prog&&window.CC)CC.renderProgress();
  if(curView&&curView!==v)window.scrollTo(0,0);curView=v;
  if(hs==='#bank')setTimeout(()=>{const b=document.getElementById('bank');if(b)b.scrollIntoView()},50)}
 window.addEventListener('hashchange',route);
@@ -216,7 +219,7 @@ async function load(){D=await api('/summary');$('#who').textContent=D.me.user+(D
  const m=$('#main');const keep=[...document.querySelectorAll('details')].map(d=>d.open);const scrollY=window.scrollY;
  const secs=[countStrip(),currencySection(D.currencies.AED||{currency:'AED',months:[],totals:{},units:[]}),...(D.currencies.ZAR?[currencySection(D.currencies.ZAR)]:[]),rentSection(),bankForm(),bookingsSection(),rulesSection()];
  if(!cs)cs=await commentsSection();
- m.replaceChildren(...secs,cs);document.querySelectorAll('details').forEach((d,i)=>{if(keep[i])d.open=true});window.scrollTo(0,scrollY);if(location.hash==='#bank'){const b=document.getElementById('bank');if(b)b.scrollIntoView()}}
+ if(window.CC){await CC.renderFinance(m,cs)}else m.replaceChildren(...secs,cs);document.querySelectorAll('details').forEach((d,i)=>{if(keep[i])d.open=true});window.scrollTo(0,scrollY);if(location.hash==='#bank'){const b=document.getElementById('bank');if(b)b.scrollIntoView()}}
 $('#out').onclick=async()=>{await fetch('/money/logout',{method:'POST'});location.href='/money/'};
 load().catch(e=>{$('#sync').textContent=e.message});setInterval(()=>load().catch(()=>{}),60000);
-</script></body></html>
+</script><script src="/money/cc.js"></script><script>if(location.hash.startsWith('#progress'))CC.renderProgress();if(D){lastKey=null;load().catch(()=>{})}</script></body></html>
