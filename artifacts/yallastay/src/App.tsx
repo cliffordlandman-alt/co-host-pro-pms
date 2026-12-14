@@ -1,4 +1,5 @@
 import TaskCentre from "@/pages/task-centre";
+import BusinessProgress from "@/pages/business-progress";
 import Guests from "@/pages/guests";
 import VerifyBookings from "@/pages/verify-bookings";
 import AirbnbImport from "@/components/AirbnbIncome";
@@ -141,6 +142,7 @@ function Router() {
               <Route path="/" component={RedirectToDashboard} />
               <Route path="/dashboard" component={Dashboard} />
               <Route path="/task-centre" component={TaskCentre} />
+              <Route path="/business-progress"><RequireOwner><BusinessProgress /></RequireOwner></Route>
               <Route path="/guests" component={Guests} />
               <Route path="/properties" component={Properties} />
               <Route path="/calendar" component={Calendar} />
