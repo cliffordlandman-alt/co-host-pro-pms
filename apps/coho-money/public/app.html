@@ -1,0 +1,222 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive"><meta name="theme-color" content="#0f172a"><title>The Co-Host</title>
+<style>
+:root{--ink:#0f172a;--mut:#64748b;--line:#e2e8f0;--bg:#f1f5f9;--card:#fff;--teal:#0d9488;--red:#be123c;--amber:#b45309;--fc:#6d28d9}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
+header{background:var(--ink);color:#fff;padding:18px 16px 20px}
+.top{max-width:1100px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{margin:0;font-size:20px;letter-spacing:-.02em}.who{font-size:12px;color:#cbd5e1;text-align:right}.who button{background:none;border:1px solid #475569;color:#e2e8f0;border-radius:8px;padding:4px 10px;margin-left:8px;font-size:12px;cursor:pointer}
+.sync{max-width:1100px;margin:8px auto 0;font-size:12px;color:#94a3b8}.sync b{color:#5eead4;font-weight:600}
+main{max-width:1100px;margin:0 auto;padding:16px 14px 40px}
+.sec{margin-top:26px}.sec h2{font-size:13px;text-transform:uppercase;letter-spacing:.09em;color:var(--mut);margin:0 0 4px}.sec .sub{font-size:13px;color:var(--mut);margin:0 0 12px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{background:var(--card);border-radius:16px;padding:16px;box-shadow:0 1px 2px rgba(15,23,42,.06)}
+.card .k{font-size:12px;color:var(--mut);font-weight:600}.card .v{font-size:28px;font-weight:700;letter-spacing:-.03em;margin-top:6px;line-height:1.1;word-break:break-word}
+.card .v small{font-size:14px;color:var(--mut);font-weight:600;margin-right:4px}.card .n{font-size:12px;color:var(--mut);margin-top:6px;line-height:1.35}
+.pos{color:var(--teal)}.neg{color:var(--red)}.warn{color:var(--amber)}
+.tag{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.06em;padding:2px 7px;border-radius:99px;vertical-align:middle;margin-left:6px}
+.tag.fc{background:#ede9fe;color:var(--fc)}.tag.stale{background:#fef3c7;color:var(--amber)}.tag.unc{background:#ffedd5;color:#c2410c}.tag.lt{background:#e0f2fe;color:#0369a1;white-space:nowrap;text-transform:none}
+.scroll{overflow-x:auto;background:var(--card);border-radius:16px;box-shadow:0 1px 2px rgba(15,23,42,.06);margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:11px 12px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--card)}th{font-size:12px;color:var(--mut);font-weight:600}tr:last-child td{border-bottom:0}
+tr.tot td{font-weight:700;background:#f8fafc;border-top:2px solid #cbd5e1;border-bottom:0}tr.tot td:first-child{background:#f8fafc}
+tfoot td{font-weight:700;background:#f8fafc;border-top:2px solid #cbd5e1;border-bottom:0}tfoot td:first-child{background:#f8fafc}
+tr.fcrow td{color:var(--fc);background:#faf8ff}tr.fcrow td:first-child{background:#faf8ff}tr.sm td{font-size:12px;color:var(--mut)}
+td.l,th.l{text-align:left}td.wrap{white-space:normal;min-width:220px}
+details{margin-top:14px}summary{cursor:pointer;font-weight:600;font-size:14px;padding:8px 0}
+.btn{background:var(--ink);color:#fff;border:0;border-radius:10px;padding:9px 14px;font-size:14px;font-weight:600;cursor:pointer}.btn.light{background:#e2e8f0;color:var(--ink)}
+input,textarea,select{font:inherit;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;width:100%}
+.form{display:grid;gap:8px;grid-template-columns:1fr 1fr;margin-top:10px}.form .full{grid-column:1/-1}
+.cm{background:var(--card);border-radius:14px;padding:12px 14px;margin-top:8px}.cm .h{font-size:12px;color:var(--mut);display:flex;justify-content:space-between;gap:8px}.cm .t{margin-top:4px;white-space:pre-wrap;word-wrap:break-word;font-size:15px}
+.note{font-size:12px;color:var(--mut);line-height:1.5;margin-top:10px}.err{color:var(--red);font-size:13px;margin-top:6px}
+footer{text-align:center;color:var(--mut);font-size:12px;padding:24px 14px 36px}footer b{color:var(--ink)}
+@media(min-width:760px){.cards{grid-template-columns:repeat(4,1fr)}.card .v{font-size:32px}h1{font-size:24px}}
+@media(max-width:759px){table.mt td:first-child,table.mt th:first-child{white-space:normal;min-width:118px;max-width:150px}table.mt td,table.mt th{padding:10px 8px}}
+.hide{display:none!important}
+/* ---- The Co-Host hub (13 Dec 2026) ---- */
+header .top{min-height:34px}.ttl{display:flex;align-items:center;gap:10px;min-width:0}.ttl h1{white-space:nowrap}.ttl h1 a{color:#fff;text-decoration:none}
+.homebtn{background:rgba(255,255,255,.12);border:1px solid #475569;color:#fff;border-radius:99px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}.homebtn:hover{background:rgba(255,255,255,.2)}
+#hub{overflow:hidden;padding-bottom:34px;animation:viewin .35s ease-out}#main{animation:viewin .35s ease-out}
+@keyframes viewin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.hero{background:radial-gradient(520px 220px at 85% 0,rgba(45,212,191,.35),transparent 70%),radial-gradient(420px 220px at 0 100%,rgba(251,191,36,.18),transparent 70%),linear-gradient(135deg,#0f172a,#0f3d3e 70%,#115e59);color:#fff;padding:20px 16px 56px}
+.hero-in{max-width:1100px;margin:0 auto}.hero .eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#5eead4;font-weight:700}
+.hero h2{margin:6px 0 0;font-size:clamp(28px,7vw,44px);letter-spacing:-.03em;line-height:1.05}.hero p{margin:8px 0 0;color:#cbd5e1;font-size:15px}
+.opts{max-width:1100px;margin:-34px auto 0;padding:0 14px;display:grid;grid-template-columns:1fr;gap:12px;position:relative}
+@media(min-width:760px){.opts{grid-template-columns:1fr 1fr;gap:18px}}
+.opt{display:flex;gap:14px;align-items:center;text-decoration:none;color:#fff;border-radius:22px;padding:18px;position:relative;overflow:hidden;box-shadow:0 12px 30px rgba(15,23,42,.22);transition:transform .18s ease,box-shadow .18s ease;-webkit-tap-highlight-color:transparent}
+.opt:hover{transform:translateY(-3px);box-shadow:0 18px 38px rgba(15,23,42,.28)}.opt:active{transform:scale(.98)}
+.opt.ops{background:linear-gradient(135deg,#14b8a6,#0d9488 45%,#115e59)}.opt.fin{background:linear-gradient(135deg,#334155,#1e293b 50%,#0f172a)}
+.opt .ic{flex:none;width:58px;height:58px;border-radius:18px;background:rgba(255,255,255,.18);display:grid;place-items:center}.opt.fin .ic{background:rgba(251,191,36,.2);color:#fcd34d}.opt .ic svg{width:30px;height:30px}
+.opt .tx{min-width:0;flex:1}.opt .tt{font-size:25px;font-weight:800;letter-spacing:-.02em;line-height:1.1}.opt .st{font-size:14px;opacity:.9;margin-top:3px;line-height:1.3}
+.opt .pill{display:inline-block;margin-top:9px;background:rgba(255,255,255,.16);border-radius:99px;padding:4px 10px;font-size:12px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.opt.fin .pill{background:rgba(251,191,36,.18);color:#fde68a}
+.opt .go{flex:none;font-size:26px;opacity:.85;transition:transform .18s}.opt:hover .go{transform:translateX(4px)}
+.opt::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.16) 50%,transparent 60%);transform:translateX(-130%);animation:flash 8s ease-in-out infinite;pointer-events:none}.opt.fin::after{animation-delay:3.5s}
+.strip{margin-top:26px}.strip h3{max-width:1100px;margin:0 auto 10px;padding:0 16px;font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--mut)}.strip h3 b{color:var(--teal)}
+.marq{overflow:hidden;position:relative;-webkit-mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)}
+.track{display:flex;width:max-content;animation:slideL 75s linear infinite;will-change:transform}.marq.rev .track{animation-name:slideR;animation-duration:110s}
+@media(hover:hover){.marq:hover .track{animation-play-state:paused}}
+@keyframes slideL{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}@keyframes slideR{from{transform:translate3d(-50%,0,0)}to{transform:translate3d(0,0,0)}}
+.ph{flex:none;width:230px;height:165px;margin-right:12px;border-radius:18px;overflow:hidden;position:relative;background:#cbd5e1;box-shadow:0 4px 14px rgba(15,23,42,.15)}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph .cap{position:absolute;left:8px;bottom:8px;right:8px;display:flex;flex-direction:column;gap:1px;background:rgba(15,23,42,.72);color:#fff;font-size:12px;font-weight:700;padding:5px 10px;border-radius:12px;width:fit-content;max-width:calc(100% - 16px)}.ph .cap span{font-size:10px;font-weight:500;color:#99f6e4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ph .cap b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ph::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.38) 50%,transparent 62%);transform:translateX(-130%);animation:flash 9s ease-in-out infinite;animation-delay:calc(var(--i)*1.7s);pointer-events:none}
+@keyframes flash{0%,60%{transform:translateX(-130%)}100%{transform:translateX(130%)}}
+.rv{flex:none;width:300px;margin-right:12px;background:#fff;border-radius:18px;padding:14px 16px;box-shadow:0 1px 3px rgba(15,23,42,.08);border:1px solid #e2e8f0;display:flex;flex-direction:column}
+.rv .stars{color:#f59e0b;font-size:16px;letter-spacing:2px;line-height:1}.rv q{quotes:none;display:block;margin-top:8px;font-size:14px;line-height:1.45;color:#1e293b;flex:1}.rv .by{margin-top:10px;font-size:12px;color:var(--mut)}.rv .by b{color:var(--ink)}
+@media(prefers-reduced-motion:reduce){.track,.ph::after,.opt::after,#hub,#main{animation:none!important}.marq{overflow-x:auto;-webkit-mask-image:none;mask-image:none}.dup{display:none!important}.opt,.go{transition:none}}
+@media(max-width:520px){.opt{padding:15px}.opt .ic{width:50px;height:50px;border-radius:15px}.opt .tt{font-size:22px}.ph{width:200px;height:145px}.rv{width:270px}.hero{padding-bottom:50px}}
+
+</style></head><body>
+<header><div class="top"><div class="ttl"><button id="home" class="homebtn hide" type="button" aria-label="Back to home">← Home</button><h1><a id="ttl" href="#home">The Co-Host</a></h1></div><div class="who"><span id="who"></span><button id="out">Sign out</button></div></div>
+<div class="sync hide" id="sync">Loading…</div></header>
+<div id="hub">
+<section class="hero"><div class="hero-in"><div class="eyebrow">The Co-Host</div><h2 id="greet">Welcome back</h2><p>Where to today?</p></div></section>
+<div class="opts">
+<a class="opt ops" id="opsCard" href="#home" target="_blank" rel="noopener" aria-label="Operations: open YallaPMS"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg></span><span class="tx"><div class="tt">Operations</div><div class="st">Bookings, check-ins, guest ops &amp; properties</div><span class="pill">Opens YallaPMS</span></span><span class="go" aria-hidden="true">›</span></a>
+<a class="opt fin" id="finCard" href="#finances" aria-label="Finances: open the money dashboard"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"/><rect x="5" y="12" width="3.5" height="8" rx="1"/><rect x="10.25" y="8" width="3.5" height="12" rx="1"/><rect x="15.5" y="4" width="3.5" height="16" rx="1"/></svg></span><span class="tx"><div class="tt">Finances</div><div class="st">Bank balance, confirmed income, payouts &amp; forecast</div><span class="pill" id="finPill">Loading numbers…</span></span><span class="go" aria-hidden="true">›</span></a>
+</div>
+<section class="strip" aria-label="Our properties"><h3>Our <b>homes</b> · Dubai &amp; South Africa</h3><div class="marq" id="phMarq"><div class="track" id="phTrack"></div></div></section>
+<section class="strip" aria-label="Guest reviews"><h3>Kind words from <b>Airbnb guests</b></h3><div class="marq rev" id="rvMarq"><div class="track" id="rvTrack"></div></div></section>
+</div>
+<main id="main" class="hide"></main>
+<footer>Powered by LaunchRiot<br><span>Private company data. Forecast figures are estimates, not bank money.</span></footer>
+<script>
+const $=(s,r=document)=>r.querySelector(s);
+const h=(tag,attrs={},...kids)=>{const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs)){if(k==='class')e.className=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else e.setAttribute(k,v)}for(const c of kids.flat()){if(c==null)continue;e.append(c.nodeType?c:document.createTextNode(c))}return e};
+const fmt=(n,d=0)=>Number(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const dub=(iso,o)=>new Date(iso).toLocaleString('en-GB',{timeZone:'Asia/Dubai',...o});
+const api=async(p,opt={})=>{const r=await fetch('/money/api'+p,{...opt,headers:{'Content-Type':'application/json','X-Requested-With':'coho',...(opt.headers||{})}});if(r.status===401){location.href='/money/';throw new Error('401')}const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('Error '+r.status));return j};
+let D=null;
+const money=(ccy,n,d=0)=>h('span',{},h('small',{},ccy),fmt(n,d));
+function bankCard(c,cur){const b=cur.bank;const owner=D.me.role==='owner';
+ const age=b?Math.floor((Date.now()-new Date(b.asOf+'T12:00:00+04:00'))/864e5):null;
+ const est=!!(b&&b.note&&/^\s*est\.?\b/i.test(b.note)); // a note starting with "est." marks an estimated balance: shown as ~amount with the full note
+ return h('div',{class:'card'},h('div',{class:'k'},b?(est?`Bank balance (estimate, ${dub(b.asOf+'T12:00:00+04:00',{day:'numeric',month:'short'})})`:`Bank balance at ${dub(b.asOf+'T12:00:00+04:00',{day:'numeric',month:'short',year:'numeric'})}`):'Bank balance',age>35?h('span',{class:'tag stale'},'OLD'):null),
+  h('div',{class:'v'},b?(est?['~',money(c,b.amount)]:money(c,b.amount)):'Not set yet'),
+  h('div',{class:'n'},b?`${b.note&&(est||b.note.length<80)?b.note:'From the bank statement'}${age>35?` · ${age} days old, new figure due`:''}`:'Waiting for the monthly figure'),
+  owner?h('div',{class:'n'},h('a',{href:'#bank',style:'color:var(--teal);font-weight:600'},'Update figure')):null)}
+const sal=(cur,m)=>cur.draw&&m.draw?m.draw:0;
+const salTot=(cur)=>cur.draw?cur.months.reduce((a,m)=>a+(m.draw||0),0):0;
+function summaryCards(cur){const c=cur.currency,t=cur.totals,m0=D.months[0].short,mN=D.months[D.months.length-1].short;const cards=[bankCard(c,cur),
+ h('div',{class:'card'},h('div',{class:'k'},`Money coming in, ${m0}–${mN}`),h('div',{class:'v pos'},money(c,t.confirmedIn)),t.confirmedUnsure?h('div',{class:'n'},h('span',{class:'tag unc',style:'margin-left:0'},'INCLUDES UNSURE AMOUNTS'),` ${c} ${fmt(t.confirmedUnsure,2)}`):null,
+ h('div',{class:'n'},'Confirmed bookings, company share only'+(t.noAmountBookings?` · ${t.noAmountBookings} booking(s) have no amount yet`:''))),
+ h('div',{class:'card'},h('div',{class:'k'},`Money going out, ${m0}–${mN}`),h('div',{class:'v neg'},money(c,t.rentOut+salTot(cur))),h('div',{class:'n'},salTot(cur)?'Rent + salary':c==='AED'?'Rent cheques due':'No rent due')),
+ h('div',{class:'card'},h('div',{class:'k'},'In minus out (confirmed)'),h('div',{class:'v '+((t.confirmedNet-salTot(cur))<0?'neg':'pos')},money(c,t.confirmedNet-salTot(cur))),h('div',{class:'n'},'Without forecast'),t.confirmedUnsure?h('div',{class:'n'},h('span',{class:'tag unc',style:'margin-left:0'},'INCLUDES UNSURE AMOUNTS')):null)];return h('div',{class:'cards'},cards)}
+function monthTable(cur){const c=cur.currency;const rows=[];
+ const row=(label,key,cls,fcTag)=>h('tr',{class:cls||''},h('td',{},label,fcTag?h('span',{class:'tag fc'},'FORECAST'):null),...cur.months.map(m=>h('td',{},fmt(m[key]))),h('td',{},h('b',{},fmt(cur.months.reduce((a,m)=>a+m[key],0)))));
+ const total=(f)=>h('td',{},h('b',{},fmt(f)));
+ const head=h('tr',{},h('th',{},`${c}`),...D.months.map(m=>h('th',{},m.short,m.current?h('span',{class:'tag stale',style:'background:#ccfbf1;color:#0f766e'},'NOW'):null)),h('th',{},'Total'));
+ const hasUn=cur.months.some(m=>m.confirmedUnsure);const hasFcUn=cur.months.some(m=>m.forecastUnsure);
+ const uT=()=>h('span',{class:'tag unc'},'INCLUDES UNSURE');
+ rows.push(row('Confirmed in','confirmedIn'));if(hasUn)rows[rows.length-1].firstChild.append(uT());
+ if(c==='AED'||cur.totals.rentOut)rows.push(row('Rent out','rentOut'));
+ if(cur.draw)rows.push(row('Salary','draw'));
+ rows.push(h('tr',{},h('td',{},h('b',{},'In minus out'),hasUn?uT():null),...cur.months.map(m=>h('td',{class:m.confirmedIn-m.rentOut-sal(cur,m)<0?'neg':''},fmt(m.confirmedIn-m.rentOut-sal(cur,m)))),h('td',{},h('b',{},fmt(cur.totals.confirmedNet-salTot(cur))))) );
+ rows.push(row(`Extra at ~${Math.round(D.target*100)}% occupancy`,'forecastIn','fcrow',true));
+ if(hasFcUn)rows[rows.length-1].firstChild.append(uT());
+ rows.push(h('tr',{class:'fcrow'},h('td',{},'Confirmed + forecast in',h('span',{class:'tag fc'},'FORECAST')),(hasUn||hasFcUn)?uT():null,...cur.months.map(m=>h('td',{},fmt(m.confirmedIn+m.forecastIn))),h('td',{},h('b',{},fmt(cur.totals.confirmedIn+cur.totals.forecastIn)))));
+ rows.push(h('tr',{class:'sm'},h('td',{},'Bookings with no amount yet'),...cur.months.map(m=>h('td',{},m.noAmountBookings||'–')),h('td',{},cur.totals.noAmountBookings||'–')));
+ return h('div',{class:'scroll'},h('table',{class:'mt'},h('thead',{},head),h('tbody',{},rows)))}
+
+// ---- property list (11 Dec 2026, Clifford via Raju): each active property once, 100% company income first, then by share % down
+const MERGE_INTO={'manual-sunrisebay2106':'5','manual-noor802':'47','manual-jvt-kariem-2nd':'11','manual-garden-lihle':'4'}; // manual-entry variants -> the real property
+const HIDE_FROM_LIST=new Set([]); // 12 Dec 2026: Lofts West 603 shown again (Clifford: 'I want all my props on there')
+const canonId=(id)=>MERGE_INTO[String(id)]||String(id);
+const canonLabel=(id,label)=>{const c=canonId(id);if(c===String(id))return label;const r=(D.unitRules||[]).find(u=>String(u.id)===c);return r?r.label:label};
+const cleanLabel=(l)=>String(l).replace(/\s\(manual[^)]*\)/g,'').trim();
+const pctOf=(u)=>u.rule==='lease'?100:Math.round((u.share||0)*100);
+const ltTag=(u)=>u.longTerm?h('span',{class:'tag lt'},'long term'):null;
+const shareText=(u)=>u.unsure&&pctOf(u)!==100?'fee unsure':pctOf(u)===100?'100% company income':pctOf(u)+'% share';
+const byShare=(a,b)=>pctOf(b)-pctOf(a)||String(a.label).localeCompare(String(b.label),'en',{sensitivity:'base'});
+function propList(cur){const map=new Map();
+ for(const u of cur.units){const id=canonId(u.id);if(HIDE_FROM_LIST.has(id)||u.rule==='excluded'||u.rule==='zero')continue;
+  if(!map.has(id)){const base=cur.units.find(x=>String(x.id)===id)||u;map.set(id,{id,label:cleanLabel(base.label),rule:base.rule,share:base.share,unsure:!!base.unsure,unsureLabel:base.unsureLabel,longTerm:!!base.longTerm,noBookings:!!base.noBookings,note:base.note,months:base.months.map(m=>({...m,confirmedIn:0})),parts:[]})}
+  const p=map.get(id);p.parts.push(u);u.months.forEach((m,i)=>{p.months[i].confirmedIn+=m.confirmedIn||0});
+  if(u.unsure){p.unsure=true;p.unsureLabel=p.unsureLabel||u.unsureLabel}if(u.longTerm)p.longTerm=true;if(u.noBookings)p.noBookings=true}
+ return [...map.values()].sort(byShare)}
+function propCounts(){const out={total:0,full:0,pct:0,byCcy:{}};
+ for(const c of ['AED','ZAR']){const cur=D.currencies[c];if(!cur)continue;const l=propList(cur);const full=l.filter(u=>pctOf(u)===100).length;
+  out.byCcy[c]={total:l.length,full,pct:l.length-full};out.total+=l.length;out.full+=full;out.pct+=l.length-full}
+ return out}
+function countStrip(){const k=propCounts();
+ return h('section',{class:'sec',id:'propcount',style:'margin-top:4px'},h('div',{class:'cards'},
+  h('div',{class:'card',style:'grid-column:1/-1'},h('div',{class:'k'},'Properties'),
+   h('div',{class:'v'},String(k.total),h('small',{style:'margin-left:6px'},'active properties')),
+   h('div',{class:'n'},`${k.full} at 100% company income · ${k.pct} on a percentage fee`),
+   h('div',{class:'n'},Object.entries(k.byCcy).map(([c,v])=>`${c}: ${v.total} (${v.full} at 100%, ${v.pct} on a % fee)`).join(' · ')))))}
+function currencySection(cur){const c=cur.currency;const isAED=c==='AED';
+ const s=h('section',{class:'sec'},h('h2',{},isAED?'AED · Dubai units':'ZAR · South Africa houses'),h('p',{class:'sub'},isAED?'All amounts in UAE dirhams.':'All amounts in South African rand. Never added to AED.'),summaryCards(cur),monthTable(cur),unitTable(cur));
+s.append(h('p',{class:'note'},'Bookings are counted in the month the guest checks in. "Extra" is a forecast: what is still missing to reach the target occupancy at the unit\'s recent average nightly rate. It also stands in for bookings whose amount is not entered yet.'));
+ return s}
+function unitTable(cur){const c=cur.currency;if(!cur.units.length)return h('span');
+ const list=propList(cur);const full=list.filter(u=>pctOf(u)===100).length;
+ const s=h('details',{open:''},h('summary',{},`Properties · ${c} (${list.length}: ${full} at 100%, ${list.length-full} on a % fee) · per month`));
+ const head=h('tr',{},h('th',{class:'l'},'Property'),...D.months.map(m=>h('th',{},m.short)),h('th',{},'Total'));
+ const rows=list.map(u=>h('tr',{},h('td',{class:'l wrap'},u.label,u.unsure?h('span',{class:'tag unc'},u.unsureLabel):null,ltTag(u),u.noBookings?h('span',{class:'tag lt'},'no bookings'):null,h('div',{style:'font-size:12px;color:var(--mut)'},shareText(u))),...u.months.map(m=>h('td',{},m.confirmedIn?fmt(m.confirmedIn,2):u.noBookings?fmt(0,2):'–')),h('td',{},h('b',{},fmt(u.months.reduce((a,m)=>a+m.confirmedIn,0),2)))));
+ s.append(h('p',{class:'note'},'Confirmed in, company share, before any forecast. 100% company-income properties first, then by share %. Each property is listed once; manual entries are included in their property.'),h('div',{class:'scroll'},h('table',{},h('thead',{},head),h('tbody',{},rows),h('tfoot',{},h('tr',{class:'tot'},h('td',{class:'l'},'Total'),...D.months.map((m,i)=>h('td',{},fmt(list.reduce((a,u)=>a+(u.months[i].confirmedIn||0),0),2))),h('td',{},fmt(list.reduce((a,u)=>a+u.months.reduce((x,m)=>x+(m.confirmedIn||0),0),0),2)))))));
+ const uns=list.filter(u=>u.unsure);if(uns.length)s.append(h('p',{class:'note'},...uns.map(u=>h('div',{},h('b',{},u.label+': '),u.note))));
+ return s}
+function rentSection(){const list=D.rent;if(!list.length)return h('span');const s=h('section',{class:'sec'},h('h2',{},'Rent cheques'),h('p',{class:'sub'},'From the YallaPMS lease schedules.'));
+ const body=list.map(r=>h('tr',{},h('td',{class:'l'},r.unit),h('td',{},dub(r.due+'T12:00:00+04:00',{day:'numeric',month:'short',year:'numeric'})),h('td',{},money(r.currency,r.amount)),h('td',{class:'l'},r.state==='upcoming'?(r.inWindow?'Due':'Later'):r.state==='overdue-counted'?`Not cashed yet, counted in ${D.months.find(m=>m.key===r.countedIn)?.label||r.countedIn}`:'Issued, not marked paid')));
+ s.append(h('div',{class:'scroll'},h('table',{},h('thead',{},h('tr',{},h('th',{class:'l'},'Unit'),h('th',{},'Due'),h('th',{},'Amount'),h('th',{class:'l'},'Status'))),h('tbody',{},body))));
+ if(list.some(r=>r.state==='issued-not-marked-paid'))s.append(h('p',{class:'note'},'Cheques already issued but not marked paid in YallaPMS are not counted in the months above. They may already have been cashed.'));return s}
+function bookingsTable(c,list){const sum=(f)=>list.reduce((a,b)=>a+(Number(f(b))||0),0);
+ const rows=list.map(b=>h('tr',{},h('td',{class:'l'},b.guest||'',b.flag?h('span',{class:'tag unc'},b.flag):null),h('td',{class:'l'},canonLabel(b.unitId,b.unit),(D.unitRules.find(u=>u.id===b.unitId)||{}).unsure?h('span',{class:'tag unc'},(D.unitRules.find(u=>u.id===b.unitId)).unsureLabel):null),h('td',{},b.checkIn),h('td',{},b.nights),h('td',{},b.net==null?'no amount':`${b.currency} ${fmt(b.net,2)}`),h('td',{},Math.round(b.share*100)+'%'),h('td',{},b.company==null?'–':`${b.currency} ${fmt(b.company,2)}`)));
+ const netMissing=list.filter(b=>b.net==null).length;
+ const tot=h('tr',{class:'tot'},h('td',{class:'l'},`Total · ${list.length} booking${list.length===1?'':'s'}`),h('td',{class:'l'},''),h('td',{},''),h('td',{},fmt(sum(b=>b.nights))),h('td',{},`${c} ${fmt(sum(b=>b.net),2)}`,netMissing?h('div',{style:'font-size:11px;font-weight:500;color:var(--mut)'},`${netMissing} with no amount`):null),h('td',{},''),h('td',{},`${c} ${fmt(sum(b=>b.company),2)}`));
+ return h('div',{},h('p',{class:'note',style:'font-weight:600;color:var(--ink);margin-bottom:4px'},`${c} bookings (${list.length})`),
+  h('div',{class:'scroll',style:'margin-top:0'},h('table',{},h('thead',{},h('tr',{},...['Guest','Unit','Check-in','Nights','Net','Share','Company'].map((x,i)=>h('th',{class:i<2?'l':''},x)))),h('tbody',{},rows.length?rows:[h('tr',{},h('td',{class:'l',colspan:7},'No bookings'))]),h('tfoot',{},tot))))}
+function bookingsSection(){const all=D.bookings.filter(b=>b.counted).sort((a,b)=>a.checkIn.localeCompare(b.checkIn));
+ const s=h('details',{},h('summary',{},`Bookings behind the numbers (${all.length})`));
+ // 13 Dec 2026 (Gareth: 'Add the totals at the bottoms of the bookings'): AED and ZAR are listed separately because currencies are never added together; each list has its own totals row.
+ for(const c of ['AED','ZAR']){const list=all.filter(b=>b.currency===c);if(list.length||D.currencies[c])s.append(bookingsTable(c,list))}
+ const other=all.filter(b=>!['AED','ZAR'].includes(b.currency));for(const c of [...new Set(other.map(b=>b.currency))])s.append(bookingsTable(c,other.filter(b=>b.currency===c)));
+ return s}
+function ruleList(){return D.unitRules.filter(u=>!MERGE_INTO[String(u.id)]&&!HIDE_FROM_LIST.has(String(u.id))&&(u.rule==='lease'||u.rule==='managed')&&u.pmsStatus!=='archived').map(u=>({...u,label:cleanLabel(u.label),share:u.rule==='lease'?1:u.share})).sort((a,b)=>(a.currency==='AED'?0:1)-(b.currency==='AED'?0:1)||byShare(a,b))}
+function rulesSection(){if(D.me.role!=='owner')return h('span');const s=h('details',{},h('summary',{},`Share rules per property (check these) · ${ruleList().length} properties`));
+ const rows=ruleList().map(u=>h('tr',{},h('td',{class:'l wrap'},u.label,u.unsure?h('span',{class:'tag unc'},u.unsureLabel):null,ltTag(u),h('div',{style:'font-size:12px;color:var(--mut)'},u.note)),h('td',{},u.currency),h('td',{},u.rule==='excluded'?'not counted':Math.round(u.share*100)+'%'),h('td',{},u.rule)));
+ s.append(h('div',{class:'scroll'},h('table',{},h('thead',{},h('tr',{},h('th',{class:'l'},'Unit'),h('th',{},'Ccy'),h('th',{},'Share'),h('th',{},'Rule'),h('th',{},'Forecast rate'))),h('tbody',{},rows))));return s}
+function bankForm(){if(D.me.role!=='owner')return h('span');const err=h('div',{class:'err'});const f={c:h('select',{},h('option',{value:'AED'},'AED'),h('option',{value:'ZAR'},'ZAR')),a:h('input',{type:'number',step:'0.01',placeholder:'Balance',inputmode:'decimal'}),d:h('input',{type:'date'}),n:h('input',{placeholder:'Note (optional), e.g. ADIB statement'})};
+ return h('details',{id:'bank'},h('summary',{},'Set the bank balance (owner only)'),h('div',{class:'form'},f.c,f.a,f.d,h('div',{class:'full'},f.n),h('button',{class:'btn full',onclick:async()=>{err.textContent='';try{await api('/bank',{method:'POST',body:JSON.stringify({currency:f.c.value,amount:f.a.value,as_of:f.d.value,note:f.n.value})});await load()}catch(e){err.textContent=e.message}}},'Save balance')),err,h('p',{class:'note'},'The balance and its date come from the bank statement. Each save is kept in a history.'))}
+async function commentsSection(){const s=h('section',{class:'sec'},h('h2',{},'Comments'),h('p',{class:'sub'},'Visible to everyone with a login.'));const list=h('div',{});const ta=h('textarea',{rows:3,maxlength:1000,placeholder:'Write a comment…'});const err=h('div',{class:'err'});
+ const render=async()=>{const cs=await api('/comments');list.replaceChildren(...(cs.length?cs.map(c=>h('div',{class:'cm'},h('div',{class:'h'},h('span',{},h('b',{},c.user),' · '+dub(c.ts,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' Dubai'),D.me.role==='owner'?h('a',{href:'#',onclick:async e=>{e.preventDefault();await api('/comments/'+c.id,{method:'DELETE'});render()},style:'color:var(--mut)'},'delete'):null),h('div',{class:'t'},c.text))):[h('p',{class:'note'},'No comments yet.')]))};
+ s.append(ta,h('div',{style:'margin-top:8px'},h('button',{class:'btn',onclick:async()=>{err.textContent='';try{await api('/comments',{method:'POST',body:JSON.stringify({text:ta.value})});ta.value='';render()}catch(e){err.textContent=e.message}}},'Post comment')),err,list);await render();return s}
+
+// ---- The Co-Host hub (13 Dec 2026). Photos are Clifford's own listing photos from co-host.pro; reviews are the guest quotes published on co-host.pro, unchanged.
+const PHOTOS=[["sea-view-1br","Sea View 1BR","Emaar · Dubai"],["garden-retreat","Garden Retreat","Gqeberha"],["jvt-villa","Modern JVT Villa","Dubai"],["lakeside-3br","Lakeside 3BR","Cape Town"],["penthouse-2br","Stylish 2BR Penthouse","JVC · Dubai"],["green-lawn-house","The Green Lawn House","Port Elizabeth"],["lofts-west","The Lofts West","Downtown Dubai"],["serenity-by-the-sea","Serenity by the Sea","Dubai"],["downtown-luxe-retreat","Downtown Luxe Retreat","Dubai"],["tranquil-1br","Tranquil 1BR","Emaar · Dubai"],["arjan-hideout","The Arjan Hideout","Dubai"]];
+const REVIEWS=[{"n":"Nwabisa","q":"Hosts are so kind very proactive, smooth communication. Place is lovely, very neat, in a good location with lots to do. Thank you Clifford!!"},{"n":"Sibu","q":"I am definitely considering them for my next trip. Everything was just perfect."},{"n":"Hassan","q":"Clifford was such a great host, responsive and helpful. Would highly recommend the property. Experience was 10/10."},{"n":"Matt","q":"A great cozy stay, super close to everything and accessible. Would highly recommend staying here on visits to the area."}];
+function buildStrips(){
+ const ph=$('#phTrack'),rv=$('#rvTrack');let i=0;
+ for(const dup of [false,true])for(const[f,n,l]of PHOTOS){const el=h('div',{class:'ph'+(dup?' dup':''),style:'--i:'+(i%PHOTOS.length)},h('img',{src:'/money/media/'+f+'.jpg',alt:dup?'':n+', '+l,width:'230',height:'165',decoding:'async'}),h('div',{class:'cap'},h('b',{},n),h('span',{},l)));if(dup)el.setAttribute('aria-hidden','true');ph.append(el);i++}
+ for(const dup of [false,true])for(let r=0;r<2;r++)for(const x of REVIEWS){const el=h('figure',{class:'rv'+((dup||r)?' dup':''),style:'margin-block:0;margin-left:0'},h('div',{class:'stars','aria-label':'5 out of 5 stars',role:'img'},'★★★★★'),h('q',{},'\u201C'+x.q+'\u201D'),h('div',{class:'by'},h('b',{},x.n),' · Airbnb guest'));if(dup||r)el.setAttribute('aria-hidden','true');rv.append(el)}
+}
+const FIRSTNAME=(u)=>u?u.charAt(0).toUpperCase()+u.slice(1):'';
+function renderHub(){if(!D)return;
+ $('#greet').textContent='Welcome back, '+FIRSTNAME(D.me.user);
+ const A=D.currencies.AED,Z=D.currencies.ZAR;const bits=[];if(A)bits.push('AED '+fmt(A.totals.confirmedIn));if(Z)bits.push('ZAR '+fmt(Z.totals.confirmedIn));
+ $('#finPill').textContent=bits.length?bits.join(' + ')+' confirmed in':'Open the money dashboard';
+ const o=$('#opsCard');if(D.operationsUrl){o.setAttribute('href',D.operationsUrl);o.dataset.ready='1'}}
+$('#opsCard').addEventListener('click',e=>{if(!e.currentTarget.dataset.ready){e.preventDefault();$('#opsCard .pill').textContent='Connecting… tap again in a second'}});
+let curView=null;
+function route(){const hs=location.hash;const fin=hs==='#finances'||hs==='#bank';const v=fin?'fin':'hub';
+ $('#hub').classList.toggle('hide',fin);$('#main').classList.toggle('hide',!fin);$('#sync').classList.toggle('hide',!fin);$('#home').classList.toggle('hide',!fin);
+ $('#ttl').textContent=fin?'The Co-Host · Finances':'The Co-Host';
+ if(curView&&curView!==v)window.scrollTo(0,0);curView=v;
+ if(hs==='#bank')setTimeout(()=>{const b=document.getElementById('bank');if(b)b.scrollIntoView()},50)}
+window.addEventListener('hashchange',route);
+$('#home').addEventListener('click',()=>{location.hash='#home'});
+buildStrips();route();
+api('/me').then(m=>{if(!D)$('#greet').textContent='Welcome back, '+FIRSTNAME(m.user)}).catch(()=>{});
+let cs=null;
+let lastKey=null;
+async function load(){D=await api('/summary');$('#who').textContent=D.me.user+(D.me.role==='owner'?' (owner)':' (view and comment)');renderHub();
+ $('#sync').replaceChildren('Live from YallaPMS · updated ',h('b',{},dub(D.refreshedAt,{hour:'2-digit',minute:'2-digit',second:'2-digit'})+' Dubai'),D.lastBookingCreatedAt?` · latest booking received ${dub(D.lastBookingCreatedAt,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}`:'',D.error?' · WARNING: last refresh failed, showing older data':'');
+ const key=JSON.stringify({...D,refreshedAt:0});if(key===lastKey)return;lastKey=key;
+ const m=$('#main');const keep=[...document.querySelectorAll('details')].map(d=>d.open);const scrollY=window.scrollY;
+ const secs=[countStrip(),currencySection(D.currencies.AED||{currency:'AED',months:[],totals:{},units:[]}),...(D.currencies.ZAR?[currencySection(D.currencies.ZAR)]:[]),rentSection(),bankForm(),bookingsSection(),rulesSection()];
+ if(!cs)cs=await commentsSection();
+ m.replaceChildren(...secs,cs);document.querySelectorAll('details').forEach((d,i)=>{if(keep[i])d.open=true});window.scrollTo(0,scrollY);if(location.hash==='#bank'){const b=document.getElementById('bank');if(b)b.scrollIntoView()}}
+$('#out').onclick=async()=>{await fetch('/money/logout',{method:'POST'});location.href='/money/'};
+load().catch(e=>{$('#sync').textContent=e.message});setInterval(()=>load().catch(()=>{}),60000);
+</script></body></html>

@@ -1,0 +1,10 @@
+config.json
+config.json.*
+test/compute.test.mjs
+test/draw.test.mjs
+public/media/
+node_modules/
+*.db
+users.json
+session.key
+auto-links.json
