@@ -73,7 +73,7 @@ header .top{min-height:34px}.ttl{display:flex;align-items:center;gap:10px;min-wi
 <div id="hub">
 <section class="hero"><div class="hero-in"><div class="eyebrow">The Co-Host</div><h2 id="greet">Welcome back</h2><p>Where to today?</p></div></section>
 <div class="opts">
-<a class="opt ops" id="opsCard" href="#home" target="_blank" rel="noopener" aria-label="Operations: open YallaPMS"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg></span><span class="tx"><div class="tt">Operations</div><div class="st">Bookings, check-ins, guest ops &amp; properties</div><span class="pill">Opens YallaPMS</span></span><span class="go" aria-hidden="true">›</span></a>
+<a class="opt ops" id="opsCard" href="#work" aria-label="Operations: what I'm working on"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg></span><span class="tx"><div class="tt">Operations</div><div class="st">What I'm working on, tasks and progress</div><span class="pill">My tasks</span></span><span class="go" aria-hidden="true">›</span></a>
 <a class="opt fin" id="finCard" href="#finances" aria-label="Finances: open the money dashboard"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"/><rect x="5" y="12" width="3.5" height="8" rx="1"/><rect x="10.25" y="8" width="3.5" height="12" rx="1"/><rect x="15.5" y="4" width="3.5" height="16" rx="1"/></svg></span><span class="tx"><div class="tt">Finances</div><div class="st">Bank balance, confirmed income, payouts &amp; forecast</div><span class="pill" id="finPill">Loading numbers…</span></span><span class="go" aria-hidden="true">›</span></a>
 </div>
 <section class="strip" aria-label="Our properties"><h3>Our <b>homes</b> · Dubai &amp; South Africa</h3><div class="marq" id="phMarq"><div class="track" id="phTrack"></div></div></section>
@@ -197,14 +197,14 @@ function renderHub(){if(!D)return;
  $('#greet').textContent='Welcome back, '+FIRSTNAME(D.me.user);
  const A=D.currencies.AED,Z=D.currencies.ZAR;const bits=[];if(A)bits.push('AED '+fmt(A.totals.confirmedIn));if(Z)bits.push('ZAR '+fmt(Z.totals.confirmedIn));
  $('#finPill').textContent=bits.length?bits.join(' + ')+' confirmed in':'Open the money dashboard';
- const o=$('#opsCard');if(D.operationsUrl){o.setAttribute('href',D.operationsUrl);o.dataset.ready='1'}}
+ const o=$('#opsCard');o.dataset.ready='1';} // preview: Operations opens What I'm working on, not YallaPMS
 $('#opsCard').addEventListener('click',e=>{if(!e.currentTarget.dataset.ready){e.preventDefault();$('#opsCard .pill').textContent='Connecting… tap again in a second'}});
 let curView=null;
-function route(){const hs=location.hash;const fin=hs.startsWith('#finances')||hs==='#bank';const prog=hs.startsWith('#progress');const v=fin?'fin':prog?'prog':'hub';
+function route(){const hs=location.hash;const fin=hs.startsWith('#finances')||hs==='#bank';const work=hs.startsWith('#work');const prog=hs.startsWith('#progress')||work;const v=fin?'fin':prog?'prog':'hub';
  $('#hub').classList.toggle('hide',fin||prog);$('#main').classList.toggle('hide',!fin);$('#prog').classList.toggle('hide',!prog);$('#sync').classList.toggle('hide',!fin);$('#home').classList.toggle('hide',!(fin||prog));
- $('#ttl').textContent=fin?'The Co-Host · Finances':prog?'The Co-Host · Progress':'The Co-Host';
+ $('#ttl').textContent=fin?'The Co-Host · Finances':prog?(work?'The Co-Host · My tasks':'The Co-Host · Progress'):'The Co-Host';
  if(fin&&D&&window.CC){lastKey=null;load().catch(()=>{})}
- if(prog&&window.CC)CC.renderProgress();
+ if(prog&&window.CC){if(work&&CC.renderWork)CC.renderWork();else CC.renderProgress()}
  if(curView&&curView!==v)window.scrollTo(0,0);curView=v;
  if(hs==='#bank')setTimeout(()=>{const b=document.getElementById('bank');if(b)b.scrollIntoView()},50)}
 window.addEventListener('hashchange',route);
@@ -222,4 +222,4 @@ async function load(){D=await api('/summary');$('#who').textContent=D.me.user+(D
  if(window.CC){await CC.renderFinance(m,cs)}else m.replaceChildren(...secs,cs);document.querySelectorAll('details').forEach((d,i)=>{if(keep[i])d.open=true});window.scrollTo(0,scrollY);if(location.hash==='#bank'){const b=document.getElementById('bank');if(b)b.scrollIntoView()}}
 $('#out').onclick=async()=>{await fetch('/money/logout',{method:'POST'});location.href='/money/'};
 load().catch(e=>{$('#sync').textContent=e.message});setInterval(()=>load().catch(()=>{}),60000);
-</script><script src="/money/cc.js"></script><script>if(location.hash.startsWith('#progress'))CC.renderProgress();if(D){lastKey=null;load().catch(()=>{})}</script></body></html>
+</script><script src="/money/cc.js"></script><script>if(location.hash.startsWith('#progress'))CC.renderProgress();if(location.hash.startsWith('#work'))CC.renderWork();if(D){lastKey=null;load().catch(()=>{})}</script></body></html>

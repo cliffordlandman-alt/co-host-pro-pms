@@ -26,6 +26,33 @@ const css=document.createElement('style');css.textContent=`
 .prev{background:#fef3c7;color:#92400e;font-size:12px;text-align:center;padding:6px 10px;font-weight:600}
 .opt.prog{background:linear-gradient(135deg,#475569,#334155 50%,#1e293b)}.opt.prog .ic{background:rgba(94,234,212,.18);color:#5eead4;font-size:28px}
 @media(min-width:760px){.opt.prog{grid-column:1/-1}}
+`;css.textContent+=`.stl-h{font-size:20px;margin:14px 0 10px;letter-spacing:-.01em}
+.stl-week{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;display:flex;flex-direction:column;gap:3px;margin-bottom:6px}.stl-week b{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+.stl{list-style:none;margin:0;padding:0 0 0 26px;position:relative}.stl::before{content:"";position:absolute;left:8px;top:10px;bottom:10px;width:2px;background:#e2e8f0}
+.stl-i{position:relative;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 10px}
+.stl-i::before{content:"";position:absolute;left:-25px;top:16px;width:14px;height:14px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #e2e8f0;background:#0d9488}
+.stl-i.stl-late::before{background:#be123c}.stl-i.stl-done::before{background:#94a3b8}
+.stl-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.stl-name{font-weight:700;font-size:15px;line-height:1.3}
+.stl-st{flex:none;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:#ccfbf1;color:#0f766e}.stl-st.stl-late{background:#ffe4e6;color:#be123c}.stl-st.stl-done{background:#f1f5f9;color:#64748b}
+.stl-next{font-size:13.5px;margin-top:6px;line-height:1.4}.stl-next span{color:var(--mut)}
+.stl-due{font-size:12.5px;color:var(--mut);margin-top:4px}
+.stl-add{margin-top:14px}.stl-add summary{font-size:14px;color:var(--teal)}
+`;css.textContent+=`.pb{margin-top:8px}.pb-row{display:flex;align-items:center;gap:8px}
+.pb-track{flex:1;height:10px;background:#e2e8f0;border-radius:99px;overflow:hidden}.pb-track.empty{background:repeating-linear-gradient(90deg,#e2e8f0 0 6px,#f8fafc 6px 10px);border:1px dashed #cbd5e1}
+.pb-track i{display:block;height:100%;background:#0d9488;border-radius:99px}.pb-track i.late{background:#be123c}
+.pb-pct{font-size:13px;font-weight:700;min-width:38px;text-align:right}.pb-basis{font-size:11.5px;color:var(--mut);margin-top:2px}
+.pb-time{height:3px;background:#e2e8f0;border-radius:99px;margin-top:5px;overflow:hidden}.pb-time i{display:block;height:100%;background:#64748b}.pb-time i.late{background:#be123c}
+.pb-add{border:1px solid var(--line);background:#fff;border-radius:99px;padding:4px 10px;font-size:12px;font-weight:600;color:var(--teal);cursor:pointer;white-space:nowrap}
+.pb-slider{flex:1;padding:0;border:0;accent-color:#0d9488;height:32px}.pb-set{margin-top:6px}
+.stl-steps{margin-top:8px;border-top:1px solid var(--line);padding-top:6px}
+.stp{display:flex;gap:10px;align-items:flex-start;padding:8px 0;font-size:14px;cursor:pointer}.stp input{width:22px;height:22px;flex:none;margin:0;accent-color:#0d9488}.stp.done span{color:var(--mut);text-decoration:line-through}.stp small{color:var(--mut);text-decoration:none}
+.stp-add{display:flex;gap:6px;margin-top:6px}.stp-add input{flex:1}
+.stl-more{background:none;border:0;color:var(--teal);font-size:12.5px;font-weight:600;padding:6px 0 0;cursor:pointer}
+.wk-list{background:#fff;border:1px solid var(--line);border-radius:12px}.wk-i{border-bottom:1px solid var(--line);padding:8px 12px}.wk-i:last-child{border-bottom:0}
+.wk-row{display:flex;gap:10px;align-items:flex-start}.wk-row>input{width:24px;height:24px;flex:none;margin-top:2px;accent-color:#0d9488}
+.wk-main{flex:1;min-width:0;background:none;border:0;text-align:left;padding:0;font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:3px}
+.wk-meta{font-size:12.5px;color:var(--mut)}.wk-done{text-decoration:line-through;color:var(--mut)}
+.stl-st.stl-wait{background:#fef3c7;color:#b45309}.wk-h{font-size:15px;margin:20px 0 8px}.wk-edit{margin:6px 0 4px 34px}
 `;document.head.append(css);
 const NS='Not Set',NA='Data Unavailable';
 const owner=()=>D&&D.me&&D.me.role==='owner';
@@ -60,7 +87,7 @@ function finOverview(){const out=[countStrip()];
   const cash=f.availableCash;
   const s=sec(c==='AED'?'AED \u00b7 Dubai':'ZAR \u00b7 South Africa',O.month+' \u00b7 confirmed figures unless marked forecast');
   s.append(h('div',{class:'xg'},
-   xc('Available cash',cash?(cash.estimate?'~':'')+m2(c,cash.amount):NS,cash?('Bank statement '+cash.asOf+(cash.stale?' \u00b7 OUT OF DATE':'')):'No bank balance recorded',cash&&cash.stale?'warn':''),
+   xc('Available cash',cash?(cash.estimate?'~':'')+m2(c,cash.amount):NS,cash?(cash.note&&cash.note.length<80?cash.note:'Bank statement '+cash.asOf)+(cash.stale?' \u00b7 OUT OF DATE':''):'No bank balance recorded',cash&&cash.stale?'warn':''),
    xc('Company revenue',m2(c,f.companyRevenueMonth),'Company share of confirmed bookings this month','pos'),
    xc('Company expenses',m2(c,f.companyExpensesMonth),'Rent cheques due this month (only cost tracked)'),
    xc('Net profit',m2(c,f.netProfitMonth),'Revenue minus rent, confirmed'+(f.ownerDrawMonth?' \u00b7 before salary '+m2(c,f.ownerDrawMonth):''),f.netProfitMonth<0?'neg':'pos'),
@@ -97,11 +124,114 @@ function finReports(){const full=h('details',{},h('summary',{},'Full accounting 
   btn('Owner statements (CSV)',()=>csv('co-host-owner-statements.csv',[['property','owner','currency','month','bookings','gross','company_fee','owner_share'],...((FIN&&FIN.ownerStatements)||[]).flatMap(o=>Object.entries(o.months).map(([k,v])=>[o.label,o.owner,o.currency,k,v.bookings,v.gross,v.company,v.owner]))])),
   btn('Print / PDF',()=>window.print())),full),rulesSection()]}
 
+
+// ===================== SIMPLE TIMELINE (15 Dec 2026, Clifford: "too hectic, I want it simple with timelines") =====================
+// The earlier tabs (departments, milestones, targets, briefing, agents, timeline) are hidden, not deleted: #progress/full still opens them.
+const fmtDay=(d)=>new Date(d+'T12:00:00+04:00').toLocaleDateString('en-GB',{timeZone:'Asia/Dubai',day:'numeric',month:'short',year:'numeric'});
+function sDot(p,today){if(p.status==='Completed')return ['done','Done'];if(p.statusEffective==='Overdue'||p.status==='Blocked')return ['late','Late'];return ['ok','On track']}
+function sNext(p){if(p.status==='Completed')return null;
+ if(p.next_action&&p.next_action!=='Not Set')return p.next_action;
+ const t=p.tasks.filter(x=>x.status!=='Done').sort((a,b)=>(a.due_date||'9').localeCompare(b.due_date||'9'))[0];if(t)return t.title;
+ const m=p.milestones.find(x=>!x.done);if(m)return m.title;
+ if(p.blockers)return p.blockers;return null}
+const dn=(d)=>Math.floor(Date.parse(d+'T00:00:00Z')/864e5);
+const TASKST={Open:'Busy',Waiting:'Waiting',Done:'Done'};
+// progress only from real ticks: tasks of the project if it has any, else its milestones. Hand-set slider wins. Nothing counted = null.
+function projPct(p){const tk=p.tasks||[],ms=p.milestones||[];let auto=null,basis=null;
+ if(tk.length){auto=Math.round(tk.filter(t=>t.status==='Done').length/tk.length*100);basis=tk.filter(t=>t.status==='Done').length+' of '+tk.length+' tasks done'}
+ else if(ms.length){auto=Math.round(ms.filter(m=>m.done).length/ms.length*100);basis=ms.filter(m=>m.done).length+' of '+ms.length+' steps done'}
+ if(p.manual_pct!=null)return {pct:p.manual_pct,basis:'set by hand'+(basis?' · counted: '+basis:''),manual:true};
+ return {pct:auto,basis,manual:false}}
+function taskPct(t,all){const subs=all.filter(x=>x.parent_id===t.id);
+ if(t.manual_pct!=null)return {pct:t.manual_pct,basis:'set by hand',manual:true};
+ if(subs.length)return {pct:Math.round(subs.filter(x=>x.status==='Done').length/subs.length*100),basis:subs.filter(x=>x.status==='Done').length+' of '+subs.length+' subtasks done'};
+ return {pct:t.status==='Done'?100:0,basis:t.status==='Done'?'done':'not done yet'}}
+// time used between start and due date (only when both are real dates)
+function timeUsed(start,due,today){if(!start||!due)return null;const s=dn(start.slice(0,10)),e=dn(due),n=dn(today);if(e<=s)return null;return Math.max(0,Math.min(100,Math.round((n-s)/(e-s)*100)))}
+function pbar(info,time,late,emptyLabel,onAdd){
+ const wrap=h('div',{class:'pb'});
+ if(info.pct==null){wrap.append(h('div',{class:'pb-row'},h('div',{class:'pb-track empty'}),owner()&&onAdd?h('button',{class:'pb-add',type:'button',onclick:onAdd},emptyLabel||'add steps'):h('span',{class:'pb-pct'},emptyLabel||'no steps')));}
+ else wrap.append(h('div',{class:'pb-row'},h('div',{class:'pb-track',role:'progressbar','aria-valuenow':String(info.pct),'aria-valuemin':'0','aria-valuemax':'100'},h('i',{style:'width:'+Math.min(100,info.pct)+'%',class:late?'late':''})),h('span',{class:'pb-pct'},Math.round(info.pct)+'%')));
+ if(info.basis)wrap.append(h('div',{class:'pb-basis'},info.basis));
+ if(time!=null)wrap.append(h('div',{class:'pb-time',title:'Time used between start and due date'},h('i',{style:'width:'+time+'%',class:late?'late':''})),h('div',{class:'pb-basis'},'Time used: '+time+'%'+(late?' · late':'')));
+ return wrap}
+function slider(kind,id,cur,reload){const r=h('input',{type:'range',min:'0',max:'100',step:'5',class:'pb-slider','aria-label':'Set percentage by hand'});r.value=cur==null?0:cur;
+ const v=h('span',{class:'pb-pct'},cur==null?'auto':Math.round(cur)+'%');r.addEventListener('input',()=>{v.textContent=r.value+'%'});
+ r.addEventListener('change',async()=>{try{await send('PATCH','/cc/'+kind+'/'+id,{manual_pct:r.value});reload()}catch(x){alert(x.message)}});
+ const auto=h('button',{class:'pb-add',type:'button',onclick:async()=>{try{await send('PATCH','/cc/'+kind+'/'+id,{manual_pct:null});reload()}catch(x){alert(x.message)}}},'Use counted %');
+ return h('div',{class:'pb-row pb-set'},h('span',{class:'pb-basis'},'Set %'),r,v,cur!=null?auto:null)}
+
+async function renderSimple(){const el=$('#prog');
+ try{B=await api('/cc/board')}catch(e){el.replaceChildren(h('p',{class:'err'},'Could not load projects: '+e.message));return}
+ const today=B.today,end=new Date(Date.parse(today+'T00:00:00Z')+7*864e5).toISOString().slice(0,10);
+ const ps=B.projects.slice().sort((a,b)=>(a.status==='Completed')-(b.status==='Completed')||(a.deadline||'9999').localeCompare(b.deadline||'9999')||a.id-b.id);
+ const week=[];
+ for(const p of B.projects){if(p.status==='Completed')continue;
+  if(p.deadline&&p.deadline<=end)week.push({d:p.deadline,t:p.name});
+  for(const m of p.milestones)if(!m.done&&m.due_date&&m.due_date<=end)week.push({d:m.due_date,t:m.title});
+  for(const t of p.tasks)if(t.status!=='Done'&&t.due_date&&t.due_date<=end)week.push({d:t.due_date,t:t.title})}
+ week.sort((a,b)=>a.d.localeCompare(b.d));
+ const out=[h('h2',{class:'stl-h'},'Projects')];
+ if(week.length)out.push(h('div',{class:'stl-week'},h('b',{},'This week'),...week.slice(0,3).map(w=>h('span',{},w.t+' · '+(w.d<today?'late, was due ':'due ')+fmtDay(w.d)))));
+ if(!ps.length)out.push(h('p',{class:'note'},'No projects yet. Add a project below.'));
+ else out.push(h('ol',{class:'stl'},...ps.map(p=>{const [c,l]=sDot(p,today),n=sNext(p);const info=projPct(p);if(p.status==='Completed'&&info.pct==null){info.pct=100;info.basis='marked done'}
+  const time=timeUsed(p.start_date,p.deadline,today);const late=c==='late'||(time!=null&&info.pct!=null&&p.status!=='Completed'&&time>info.pct+10);
+  const li=h('li',{class:'stl-i stl-'+c},h('div',{class:'stl-top'},h('span',{class:'stl-name'},p.name),h('span',{class:'stl-st stl-'+c},l)),
+   n?h('div',{class:'stl-next'},h('span',{},'Next: '),n):null,
+   h('div',{class:'stl-due'},p.deadline?'Due '+fmtDay(p.deadline):'No due date'));
+  const steps=h('div',{class:'stl-steps hide'});
+  li.append(pbar(info,time,late,'add steps',()=>{steps.classList.remove('hide');const i=steps.querySelector('input[type=text]');if(i)i.focus()}));
+  // steps: milestones + tasks, tick in one tap
+  const row=(label,done,toggle,sub)=>h('label',{class:'stp'+(done?' done':'')},(()=>{const cb=h('input',{type:'checkbox'});cb.checked=done;cb.disabled=!owner();cb.addEventListener('change',toggle);return cb})(),h('span',{},label,sub?h('small',{},' · '+sub):null));
+  for(const m of p.milestones)steps.append(row(m.title,!!m.done,async(e)=>{try{await send('PATCH','/cc/milestones/'+m.id,{done:e.target.checked});renderSimple()}catch(x){alert(x.message);e.target.checked=!e.target.checked}},m.done_at?'done '+fmtDay(m.done_at):null));
+  for(const t of p.tasks.filter(t=>!t.parent_id)){steps.append(row(t.title,t.status==='Done',async()=>{try{await send('PATCH','/cc/tasks/'+t.id,{status:t.status==='Done'?'Open':'Done'});renderSimple()}catch(x){alert(x.message)}},TASKST[t.status]||t.status));}
+  if(!p.milestones.length&&!p.tasks.length)steps.append(h('p',{class:'note',style:'margin:4px 0'},'No steps yet.'));
+  if(owner()){const t=inp('text','',{placeholder:'New step','aria-label':'New step for '+p.name});const e=errBox();
+   steps.append(h('form',{class:'stp-add',onsubmit:async ev=>{ev.preventDefault();e.textContent='';if(!t.value.trim())return;try{await send('POST','/cc/projects/'+p.id+'/milestones',{title:t.value,weight:1});renderSimple()}catch(x){e.textContent=x.message}}},t,h('button',{class:'ccbtn',type:'submit'},'Add step')),e);
+   steps.append(slider('projects',p.id,p.manual_pct,renderSimple))}
+  const more=h('button',{class:'stl-more',type:'button','aria-expanded':'false',onclick:()=>{const o=steps.classList.toggle('hide');more.setAttribute('aria-expanded',String(!o));more.textContent=o?'Steps ▾':'Steps ▴'}},'Steps ▾');
+  li.append(more,steps);
+  return li})));
+ if(owner()){const n=inp('text','',{placeholder:'Project name','aria-label':'Project name'});const d=inp('date','',{'aria-label':'Due date'});const nx=inp('text','',{placeholder:'Next step (optional)','aria-label':'Next step'});const e=errBox();
+  out.push(h('details',{class:'stl-add'},h('summary',{},'+ Add a project'),h('form',{class:'ccform',onsubmit:async ev=>{ev.preventDefault();e.textContent='';if(!n.value.trim()){e.textContent='Enter a project name.';return}try{await send('POST','/cc/projects',{name:n.value,deadline:d.value,next_action:nx.value,status:'In Progress'});renderSimple()}catch(x){e.textContent=x.message}}},h('div',{class:'full'},n),d,nx,h('div',{class:'full'},h('button',{class:'ccbtn',type:'submit'},'Add')),e)))}
+ out.push(h('p',{class:'note'},h('a',{href:'#work',style:'color:var(--teal);font-weight:600'},"Operations › What I'm working on ›")));
+ el.replaceChildren(...out);
+}
+
+// ===================== OPERATIONS: WHAT I'M WORKING ON =====================
+async function renderWork(){const el=$('#prog');
+ try{B=await api('/cc/board')}catch(e){el.replaceChildren(h('p',{class:'err'},'Could not load tasks: '+e.message));return}
+ const today=B.today;const all=(B.tasks||[]).filter(t=>!t.parent_id);
+ const pname=(id)=>(B.projects.find(p=>p.id===id)||{}).name;
+ const open=all.filter(t=>t.status!=='Done').sort((a,b)=>(a.status==='Waiting')-(b.status==='Waiting')||(a.due_date||'9999').localeCompare(b.due_date||'9999')||a.id-b.id);
+ const done=all.filter(t=>t.status==='Done').sort((a,b)=>(b.done_at||'').localeCompare(a.done_at||'')).slice(0,5);
+ const item=(t)=>{const st=TASKST[t.status]||t.status;const cb=h('input',{type:'checkbox','aria-label':(t.status==='Done'?'Reopen: ':'Done: ')+t.title});cb.checked=t.status==='Done';cb.disabled=!owner();
+  cb.addEventListener('change',async()=>{try{await send('PATCH','/cc/tasks/'+t.id,{status:cb.checked?'Done':'Open'});renderWork()}catch(x){alert(x.message)}});
+  const edit=h('div',{class:'wk-edit hide'});
+  if(owner()){const n=inp('text',t.title,{'aria-label':'Task name'});const s=sel([['Open','Busy'],['Waiting','Waiting'],['Done','Done']],t.status);const d=inp('date',t.due_date||'',{'aria-label':'Date'});const pj=sel([['','No project'],...B.projects.map(p=>[p.id,p.name])],t.project_id||'');const e=errBox();
+   edit.append(h('form',{class:'ccform',onsubmit:async ev=>{ev.preventDefault();e.textContent='';try{await send('PATCH','/cc/tasks/'+t.id,{title:n.value,status:s.value,due_date:d.value,project_id:pj.value});renderWork()}catch(x){e.textContent=x.message}}},h('div',{class:'full'},n),s,d,h('div',{class:'full'},pj),h('div',{class:'full',style:'display:flex;gap:6px'},h('button',{class:'ccbtn',type:'submit'},'Save'),h('button',{class:'ccbtn l',type:'button',onclick:async()=>{if(confirm('Delete this task?')){await send('DELETE','/cc/tasks/'+t.id);renderWork()}}},'Delete')),e))}
+  const date=t.status==='Done'?(t.done_at?'Done '+fmtDay(t.done_at):'Done'):(t.due_date?'Due '+fmtDay(t.due_date):'No date');
+  const late=t.status!=='Done'&&t.due_date&&t.due_date<today;
+  const box=h('div',{class:'wk-i'},h('div',{class:'wk-row'},cb,h('button',{class:'wk-main',type:'button',onclick:()=>edit.classList.toggle('hide'),'aria-label':'Edit '+t.title},h('span',{class:'stl-name'+(t.status==='Done'?' wk-done':'')},t.title),h('span',{class:'wk-meta'},h('span',{class:'stl-st '+(t.status==='Done'?'stl-done':t.status==='Waiting'?'stl-wait':late?'stl-late':'stl-ok')},late&&t.status!=='Waiting'?'Late':st),' · '+date+(pname(t.project_id)?' · '+pname(t.project_id):'')))));
+  const subs=B.tasks.filter(x=>x.parent_id===t.id);
+  if(subs.length||t.manual_pct!=null){const info=taskPct(t,B.tasks);box.append(pbar(info,timeUsed(t.created_at,t.due_date,today),late))}
+  box.append(edit);return box};
+ const out=[h('h2',{class:'stl-h'},"What I'm working on")];
+ const addBox=h('div',{});
+ if(owner()){const n=inp('text','',{placeholder:'Task','aria-label':'New task'});const d=inp('date','',{'aria-label':'Date'});const s=sel([['Open','Busy'],['Waiting','Waiting']], 'Open');const pj=sel([['','No project'],...B.projects.map(p=>[p.id,p.name])],'');const e=errBox();
+  addBox.append(h('form',{class:'ccform',onsubmit:async ev=>{ev.preventDefault();e.textContent='';if(!n.value.trim()){e.textContent='Enter a task.';return}try{await send('POST','/cc/tasks',{title:n.value,due_date:d.value,status:s.value,project_id:pj.value});renderWork()}catch(x){e.textContent=x.message}}},h('div',{class:'full'},n),s,d,h('div',{class:'full'},pj),h('div',{class:'full'},h('button',{class:'ccbtn',type:'submit'},'Add task')),e))}
+ if(!open.length)out.push(h('p',{class:'note'},'No tasks yet.'),addBox);else{out.push(h('div',{class:'wk-list'},...open.map(item)));if(owner())out.push(h('details',{class:'stl-add'},h('summary',{},'+ Add task'),addBox))}
+ out.push(h('h3',{class:'wk-h'},'Recently done'));
+ out.push(done.length?h('div',{class:'wk-list'},...done.map(item)):h('p',{class:'note'},'Nothing ticked off yet.'));
+ out.push(h('p',{class:'note'},h('a',{href:'#progress',style:'color:var(--teal);font-weight:600'},'Project timeline ›')));
+ el.replaceChildren(...out);
+}
+
 // ===================== BUSINESS PROGRESS =====================
 const PTABS=[['overview','Overview'],['today','Today'],['briefing','Briefing'],['departments','Departments'],['projects','Projects'],['targets','Targets'],['agents','Agents'],['timeline','Timeline']];
 let B=null,ATT=null,BR=null;
 function progRoute(){const m=/^#progress(?:\/(\w+)(?:\/(\d+))?)?/.exec(location.hash)||[];return {tab:m[1]||'overview',id:m[2]?+m[2]:null}}
-async function renderProgress(){const el=$('#prog');const r=progRoute();
+async function renderProgress(){if(!/^#progress\/full/.test(location.hash))return renderSimple();const el=$('#prog');const r=progRoute();
  try{[B,ATT,BR]=await Promise.all([api('/cc/board'),api('/cc/attention'),api('/cc/briefing')])}catch(e){el.replaceChildren(h('p',{class:'err'},'Could not load Business Progress: '+e.message));return}
  const tab=r.tab==='project'?'projects':r.tab;
  const nav=h('nav',{class:'tabs','aria-label':'Business Progress sections'},...PTABS.map(([k,t])=>h('a',{href:'#progress/'+k,class:k===tab?'on':'','aria-current':k===tab?'page':'false'},t+(k==='today'&&ATT.length?' ('+ATT.length+')':''))));
@@ -188,7 +318,7 @@ async function pTimeline(){const box=h('div',{});const f={d:sel([['','All depart
  for(const k in f)f[k].addEventListener('change',load);await load();
  return [sec('Company timeline','Milestones, status changes, tasks, bank balance updates and agent updates. Filter by department, project and date.',h('div',{class:'ccform'},field('Department',f.d),field('Project',f.p),field('From',f.a),field('To',f.b)),box)]}
 
-window.CC={renderFinance,renderProgress};
+window.CC={renderFinance,renderProgress,renderWork};
 const opts=document.querySelector('.opts');if(opts&&!document.getElementById('progCard')){opts.append(h('a',{class:'opt prog',id:'progCard',href:'#progress','aria-label':'Business Progress: company command centre'},h('span',{class:'ic','aria-hidden':'true'},'\u25ce'),h('span',{class:'tx'},h('div',{class:'tt'},'Business Progress'),h('div',{class:'st'},'Operations \u00b7 projects, targets, today\u2019s priorities'),h('span',{class:'pill'},'Command centre')),h('span',{class:'go','aria-hidden':'true'},'\u203a')))}
 api('/me').then(m=>{if(m.preview)document.body.prepend(h('div',{class:'prev'},'PREVIEW \u00b7 Business Command Centre \u00b7 the live money page is unchanged'))}).catch(()=>{});
 })();

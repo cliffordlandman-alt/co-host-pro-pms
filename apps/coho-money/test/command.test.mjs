@@ -54,7 +54,7 @@ ok('project created', () => assert.equal(r.code, 201));
 const m1 = (await call('owner', 'POST', '/api/cc/projects/' + pid + '/milestones', { title: 'A', weight: 3 })).data.id;
 await call('owner', 'POST', '/api/cc/projects/' + pid + '/milestones', { title: 'B', weight: 1 });
 r = await call('owner', 'PATCH', '/api/cc/milestones/' + m1, { done: true });
-ok('milestone completion needs evidence', () => assert.equal(r.code, 400));
+ok('milestone completion without evidence allowed (one-tap tick)', () => assert.equal(r.code, 200));
 await call('owner', 'PATCH', '/api/cc/milestones/' + m1, { done: true, evidence: 'signed contract' });
 r = await call('owner', 'GET', '/api/cc/board');
 ok('project progress 75% from weights', () => assert.equal(r.data.projects.find((p) => p.id === pid).progress, 75));
@@ -79,4 +79,24 @@ ok('agent active only after confirmed update', () => assert.match(r.data.agents[
 ok('audit history written', () => assert.ok(db.prepare("SELECT count(*) n FROM cc_activity WHERE user='clifford'").get().n >= 6));
 r = await call('owner', 'GET', '/api/cc/timeline?project=' + pid);
 ok('timeline filter by project', () => assert.ok(r.data.length && r.data.every((x) => x.project_id === pid)));
+
+// standalone tasks, Waiting status, manual percentage
+{
+  let x = await call('owner', 'POST', '/api/cc/tasks', { title: 'Standalone', status: 'Waiting' });
+  ok('standalone task created', () => assert.equal(x.code, 201));
+  const tid = x.data.id;
+  x = await call('owner', 'GET', '/api/cc/board');
+  ok('board lists standalone task as Waiting', () => assert.equal(x.data.tasks.find((t) => t.id === tid).status, 'Waiting'));
+  x = await call('owner', 'PATCH', '/api/cc/tasks/' + tid, { manual_pct: 40 });
+  ok('task manual pct saved', () => assert.equal(db.prepare('SELECT manual_pct FROM cc_tasks WHERE id=?').get(tid).manual_pct, 40));
+  x = await call('owner', 'PATCH', '/api/cc/projects/' + pid, { manual_pct: 55 });
+  ok('project manual pct saved alone', () => { assert.equal(x.code, 200); assert.equal(db.prepare('SELECT manual_pct, name FROM cc_projects WHERE id=?').get(pid).manual_pct, 55); assert.equal(db.prepare('SELECT name FROM cc_projects WHERE id=?').get(pid).name, 'Onboard test'); });
+  x = await call('owner', 'PATCH', '/api/cc/projects/' + pid, { manual_pct: 150 });
+  ok('manual pct over 100 rejected', () => assert.equal(x.code, 400));
+  x = await call('owner', 'PATCH', '/api/cc/projects/' + pid, { manual_pct: null });
+  ok('manual pct cleared', () => assert.equal(db.prepare('SELECT manual_pct FROM cc_projects WHERE id=?').get(pid).manual_pct, null));
+  x = await call('viewer', 'POST', '/api/cc/tasks', { title: 'nope' });
+  ok('viewer cannot add tasks', () => assert.equal(x.code, 403));
+  x = await call('owner', 'DELETE', '/api/cc/tasks/' + tid);
+}
 console.log('command centre tests ok (' + n + ' checks)');

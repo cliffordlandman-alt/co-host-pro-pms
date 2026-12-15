@@ -45,6 +45,8 @@ CREATE TABLE IF NOT EXISTS cc_agents (id INTEGER PRIMARY KEY AUTOINCREMENT, name
 CREATE TABLE IF NOT EXISTS cc_agent_tokens (id INTEGER PRIMARY KEY AUTOINCREMENT, agent_id INTEGER NOT NULL REFERENCES cc_agents(id) ON DELETE CASCADE, sha256 TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL, revoked INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS cc_activity (id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, user TEXT NOT NULL, dept_id INTEGER, project_id INTEGER, entity TEXT NOT NULL, entity_id INTEGER, action TEXT NOT NULL, detail TEXT, event_date TEXT);
 `);
+  // 15 Dec 2026: optional hand-set percentage (slider). NULL = use the counted steps/tasks.
+  for (const t of ['cc_projects', 'cc_tasks']) { const cols = db.prepare('PRAGMA table_info(' + t + ')').all().map((c) => c.name); if (!cols.includes('manual_pct')) db.exec('ALTER TABLE ' + t + ' ADD COLUMN manual_pct REAL'); }
   const v = db.prepare("SELECT value FROM cc_meta WHERE key='schema'").get();
   if (!v) db.prepare("INSERT INTO cc_meta (key,value) VALUES ('schema','1')").run();
 }
@@ -191,7 +193,7 @@ export function financeOverview(S, targets, today) {
     }
     out.currencies[ccy] = {
       currency: ccy,
-      availableCash: bank ? { amount: bank.amount, asOf: bank.asOf, stale: dayNum(today) - dayNum(bank.asOf) > 35, estimate: /^\s*est\.?\b/i.test(bank.note || '') } : null,
+      availableCash: bank ? { amount: bank.amount, asOf: bank.asOf, stale: dayNum(today) - dayNum(bank.asOf) > 35, estimate: /^\s*est\.?\b/i.test(bank.note || ''), note: bank.note || null } : null,
       grossBookingRevenueMonth: gross,
       companyRevenueMonth: m0.confirmedIn,
       ownerShareMonth: ownerShare,
@@ -286,7 +288,7 @@ export function board(db, S, today) {
     return { ...a, completion: mine.length ? Math.round((mine.filter((t) => t.status === 'Done').length / mine.length) * 1000) / 10 : null, taskCount: mine.length,
       activity: recent ? 'Active (confirmed update in the last 24 hours)' : a.last_activity_at ? 'No confirmed activity in the last 24 hours' : 'No confirmed activity yet' };
   });
-  return { today, departments: D, projects: P, targets, metrics, exec, agents, statuses: STATUSES, priorities: PRIORITIES, periods: PERIODS, metricDefs: METRICS };
+  return { today, tasks, departments: D, projects: P, targets, metrics, exec, agents, statuses: STATUSES, priorities: PRIORITIES, periods: PERIODS, metricDefs: METRICS };
 }
 function nextActionForDept(ps) {
   const open = ps.filter((p) => p.statusEffective !== 'Completed');
@@ -476,6 +478,7 @@ export async function handle(p, req, ctx) {
       if (req.method === 'DELETE') { db.prepare('DELETE FROM cc_milestones WHERE project_id=?').run(cur.id); db.prepare('DELETE FROM cc_tasks WHERE project_id=?').run(cur.id); db.prepare('DELETE FROM cc_projects WHERE id=?').run(cur.id); log(db, sess.user, { entity: 'project', entity_id: cur.id, dept_id: cur.dept_id, action: 'project deleted', detail: cur.name }); return ok(200, { ok: true }); }
       if (req.method === 'PATCH') {
         const v = projFields(b, cur);
+        if (b.manual_pct !== undefined) { const mp = numOrNull(b.manual_pct); if (mp !== null && (mp < 0 || mp > 100)) throw new Bad('percentage must be 0 to 100'); db.prepare('UPDATE cc_projects SET manual_pct=? WHERE id=?').run(mp === null ? null : Math.round(mp), cur.id); if (Object.keys(b).length === 1) { log(db, sess.user, { entity: 'project', entity_id: cur.id, project_id: cur.id, dept_id: cur.dept_id, action: 'percentage set by hand', detail: cur.name + ': ' + (mp === null ? 'auto' : Math.round(mp) + '%') }); return ok(200, { ok: true }); } }
         db.prepare('UPDATE cc_projects SET dept_id=?,name=?,description=?,assignee=?,priority=?,status=?,start_date=?,deadline=?,budget=?,budget_ccy=?,actual_spend=?,dependencies=?,notes=?,documents=?,blockers=?,next_action=?,updated_at=? WHERE id=?')
           .run(v.dept_id, v.name, v.description, v.assignee, v.priority, v.status, v.start_date, v.deadline, v.budget, v.budget_ccy, v.actual_spend, v.dependencies, v.notes, v.documents, v.blockers, v.next_action, now(), cur.id);
         const changed = Object.keys(v).filter((k) => String(v[k] ?? '') !== String(cur[k] ?? ''));
@@ -495,7 +498,7 @@ export async function handle(p, req, ctx) {
       if (req.method === 'DELETE') { db.prepare('DELETE FROM cc_milestones WHERE id=?').run(ms.id); log(db, sess.user, { entity: 'milestone', entity_id: ms.id, project_id: ms.project_id, dept_id: ms.dept_id, action: 'milestone deleted', detail: ms.title }); return ok(200, { ok: true }); }
       if (req.method === 'PATCH') {
         const done = b.done === undefined ? !!ms.done : !!b.done;
-        if (done && !ms.done && !str(b.evidence, 500) && !ms.evidence) throw new Bad('Add evidence (a note, reference or link) when completing a milestone.');
+        // 15 Dec 2026: evidence optional (one-tap tick on the phone); the tick is recorded in the audit history.
         const w = b.weight === undefined ? ms.weight : numOrNull(b.weight); if (!(w > 0 && w <= 1000)) throw new Bad('weight must be between 0 and 1000');
         db.prepare('UPDATE cc_milestones SET title=?, weight=?, done=?, done_at=?, due_date=?, evidence=? WHERE id=?').run(b.title !== undefined ? str(b.title, 200, true) : ms.title, w, done ? 1 : 0, done ? (ms.done_at || today) : null, b.due_date !== undefined ? dateOrNull(b.due_date, 'due date') : ms.due_date, b.evidence !== undefined ? str(b.evidence, 500) : ms.evidence, ms.id);
         log(db, sess.user, { entity: 'milestone', entity_id: ms.id, project_id: ms.project_id, dept_id: ms.dept_id, action: done && !ms.done ? 'milestone completed' : !done && ms.done ? 'milestone reopened' : 'milestone updated', detail: ms.title, event_date: today });
@@ -509,11 +512,20 @@ export async function handle(p, req, ctx) {
       log(db, sess.user, { entity: 'task', entity_id: Number(r.lastInsertRowid), project_id: pr.id, dept_id: pr.dept_id, action: 'task added', detail: b.title });
       return ok(201, { id: Number(r.lastInsertRowid) });
     }
+    if (p === '/api/cc/tasks' && req.method === 'POST') {
+      const pid = numOrNull(b.project_id); if (pid !== null && !db.prepare('SELECT 1 FROM cc_projects WHERE id=?').get(pid)) throw new Bad('unknown project');
+      const st = oneOf(b.status, ['Open', 'Waiting', 'Done'], 'status', 'Open');
+      const r = db.prepare('INSERT INTO cc_tasks (project_id,title,status,due_date,done_at,created_at) VALUES (?,?,?,?,?,?)').run(pid, str(b.title, 200, true), st, dateOrNull(b.due_date, 'date'), st === 'Done' ? today : null, now());
+      log(db, sess.user, { entity: 'task', entity_id: Number(r.lastInsertRowid), project_id: pid, action: 'task added', detail: b.title });
+      return ok(201, { id: Number(r.lastInsertRowid) });
+    }
     if ((m = /^\/api\/cc\/tasks\/(\d+)$/.exec(p))) {
       const t = db.prepare('SELECT t.*, p.dept_id FROM cc_tasks t LEFT JOIN cc_projects p ON p.id=t.project_id WHERE t.id=?').get(+m[1]); if (!t) return ok(404, { error: 'not found' });
       if (req.method === 'DELETE') { db.prepare('DELETE FROM cc_tasks WHERE id=? OR parent_id=?').run(t.id, t.id); log(db, sess.user, { entity: 'task', entity_id: t.id, project_id: t.project_id, dept_id: t.dept_id, action: 'task deleted', detail: t.title }); return ok(200, { ok: true }); }
       if (req.method === 'PATCH') {
-        const status = oneOf(b.status, ['Open', 'Done'], 'status', t.status);
+        const status = oneOf(b.status, ['Open', 'Waiting', 'Done'], 'status', t.status);
+        if (b.manual_pct !== undefined) { const mp = numOrNull(b.manual_pct); if (mp !== null && (mp < 0 || mp > 100)) throw new Bad('percentage must be 0 to 100'); db.prepare('UPDATE cc_tasks SET manual_pct=? WHERE id=?').run(mp === null ? null : Math.round(mp), t.id); }
+        if (b.project_id !== undefined) { const pid = numOrNull(b.project_id); if (pid !== null && !db.prepare('SELECT 1 FROM cc_projects WHERE id=?').get(pid)) throw new Bad('unknown project'); db.prepare('UPDATE cc_tasks SET project_id=? WHERE id=?').run(pid, t.id); }
         db.prepare('UPDATE cc_tasks SET title=?, assignee=?, due_date=?, status=?, done_at=? WHERE id=?').run(b.title !== undefined ? str(b.title, 200, true) : t.title, b.assignee !== undefined ? str(b.assignee, 120) : t.assignee, b.due_date !== undefined ? dateOrNull(b.due_date, 'due date') : t.due_date, status, status === 'Done' ? (t.done_at || today) : null, t.id);
         log(db, sess.user, { entity: 'task', entity_id: t.id, project_id: t.project_id, dept_id: t.dept_id, action: status === 'Done' && t.status !== 'Done' ? 'task completed' : 'task updated', detail: t.title, event_date: today });
         return ok(200, { ok: true });
