@@ -47,6 +47,7 @@ CREATE TABLE IF NOT EXISTS cc_activity (id INTEGER PRIMARY KEY AUTOINCREMENT, ts
 `);
   // 15 Dec 2026: optional hand-set percentage (slider). NULL = use the counted steps/tasks.
   for (const t of ['cc_projects', 'cc_tasks']) { const cols = db.prepare('PRAGMA table_info(' + t + ')').all().map((c) => c.name); if (!cols.includes('manual_pct')) db.exec('ALTER TABLE ' + t + ' ADD COLUMN manual_pct REAL'); }
+  { const cols = db.prepare('PRAGMA table_info(cc_tasks)').all().map((c) => c.name); if (!cols.includes('my_work')) db.exec('ALTER TABLE cc_tasks ADD COLUMN my_work INTEGER NOT NULL DEFAULT 0'); }
   const v = db.prepare("SELECT value FROM cc_meta WHERE key='schema'").get();
   if (!v) db.prepare("INSERT INTO cc_meta (key,value) VALUES ('schema','1')").run();
 }
@@ -243,7 +244,7 @@ export function board(db, S, today) {
   const metrics = metricsFromSummary(S, db);
   const targets = db.prepare('SELECT * FROM cc_targets ORDER BY deadline, id').all().map((t) => evalTarget(t, metrics, today));
   const P = projects.map((p) => {
-    const m = ms.filter((x) => x.project_id === p.id), tk = tasks.filter((x) => x.project_id === p.id);
+    const m = ms.filter((x) => x.project_id === p.id), tk = tasks.filter((x) => x.project_id === p.id && !x.my_work);
     return { ...p, statusEffective: effectiveStatus(p, today), progress: projectProgress(m), milestones: m, tasks: tk,
       weightTotal: m.reduce((a, x) => a + x.weight, 0), weightDone: m.filter((x) => x.done).reduce((a, x) => a + x.weight, 0),
       openTasks: tk.filter((x) => x.status !== 'Done').length, overdueTasks: tk.filter((x) => x.status !== 'Done' && x.due_date && x.due_date < today).length };
@@ -418,7 +419,7 @@ export async function handle(p, req, ctx) {
     if (req.method === 'GET') {
       const S = await getSummary();
       const B = board(db, S, today);
-      if (p === '/api/cc/board') return ok(200, B);
+      if (p === '/api/cc/board') { if (!owner) { B.tasks = (B.tasks || []).filter((t) => !t.my_work); } return ok(200, B); }
       const F = financeOverview(S, B.targets, today);
       if (p === '/api/cc/finance') return ok(200, { overview: F, ownerStatements: ownerStatements(S) });
       const A = attention(B, S, F, today);

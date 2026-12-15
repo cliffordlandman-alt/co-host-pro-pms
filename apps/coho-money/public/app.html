@@ -73,9 +73,11 @@ header .top{min-height:34px}.ttl{display:flex;align-items:center;gap:10px;min-wi
 <div id="hub">
 <section class="hero"><div class="hero-in"><div class="eyebrow">The Co-Host</div><h2 id="greet">Welcome back</h2><p>Where to today?</p></div></section>
 <div class="opts">
+<a class="opt ops" id="opsCard" href="#home" target="_blank" rel="noopener" aria-label="Operations: open YallaPMS"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg></span><span class="tx"><div class="tt">Operations</div><div class="st">Bookings, check-ins, guest ops &amp; properties</div><span class="pill">Opens YallaPMS</span></span><span class="go" aria-hidden="true">›</span></a>
 <a class="opt fin" id="finCard" href="#finances" aria-label="Finances: open the money dashboard"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"/><rect x="5" y="12" width="3.5" height="8" rx="1"/><rect x="10.25" y="8" width="3.5" height="12" rx="1"/><rect x="15.5" y="4" width="3.5" height="16" rx="1"/></svg></span><span class="tx"><div class="tt">Finances</div><div class="st">Bank balance, confirmed income, payouts &amp; forecast</div><span class="pill" id="finPill">Loading numbers…</span></span><span class="go" aria-hidden="true">›</span></a>
 </div>
-<p class="homes-line" id="homesLine"></p>
+<section class="strip" aria-label="Our properties"><h3>Our <b>homes</b> · Dubai &amp; South Africa</h3><div class="marq" id="phMarq"><div class="track" id="phTrack"></div></div></section>
+<section class="strip" aria-label="Guest reviews"><h3>Kind words from <b>Airbnb guests</b></h3><div class="marq rev" id="rvMarq"><div class="track" id="rvTrack"></div></div></section>
 </div>
 <main id="main" class="hide"></main>
 <main id="prog" class="hide"></main>
@@ -183,7 +185,7 @@ async function commentsSection(){const s=h('section',{class:'sec'},h('h2',{},'Co
  s.append(ta,h('div',{style:'margin-top:8px'},h('button',{class:'btn',onclick:async()=>{err.textContent='';try{await api('/comments',{method:'POST',body:JSON.stringify({text:ta.value})});ta.value='';render()}catch(e){err.textContent=e.message}}},'Post comment')),err,list);await render();return s}
 
 // ---- The Co-Host hub (13 Dec 2026). Photos are Clifford's own listing photos from co-host.pro; reviews are the guest quotes published on co-host.pro, unchanged.
-const PHOTOS=[["sea-view-1br","Sea View 1BR","Emaar · Dubai"],["garden-retreat","Garden Retreat","Gqeberha"],["jvt-villa","Modern JVT Villa","Dubai"],["lakeside-3br","Lakeside 3BR","Cape Town"],["penthouse-2br","Stylish 2BR Penthouse","JVC · Dubai"],["green-lawn-house","The Green Lawn House","Port Elizabeth"],["lofts-west","The Lofts West","Downtown Dubai"],["serenity-by-the-sea","Serenity by the Sea","Dubai"],["downtown-luxe-retreat","Downtown Luxe Retreat","Dubai"],["tranquil-1br","Tranquil 1BR","Emaar · Dubai"],["arjan-hideout","The Arjan Hideout","Dubai"]];
+const PHOTOS=[["sea-view-1br","Sea View 1BR","Emaar · Dubai"],["garden-retreat","Garden Retreat","Gqeberha"],["jvt-villa","Modern JVT Villa","Dubai"],["lakeside-3br","Lakeside 3BR","Cape Town"],["penthouse-2br","Stylish 2BR Penthouse","JVC · Dubai"],["green-lawn-house","The Green Lawn House","Port Elizabeth"],["lofts-west","The Lofts West","Downtown Dubai"],["serenity-by-the-sea","Serenity by the Sea","Dubai"],["downtown-luxe-retreat","Downtown Luxe Retreat","Dubai"],["tranquil-1br","Tranquil 1BR","Emaar · Dubai"],["arjan-hideout","The Arjan Hideout","Dubai"],["sunrise-bay-2106","Sunrise Bay 2106","Sea View · Dubai"],["liva-534","Liva 534","Town Square · Dubai"],["noor-1-802","Noor 1","Midtown · Dubai"],["address-fountain-views","Address Fountain Views","Downtown · Dubai"]];
 const REVIEWS=[{"n":"Nwabisa","q":"Hosts are so kind very proactive, smooth communication. Place is lovely, very neat, in a good location with lots to do. Thank you Clifford!!"},{"n":"Sibu","q":"I am definitely considering them for my next trip. Everything was just perfect."},{"n":"Hassan","q":"Clifford was such a great host, responsive and helpful. Would highly recommend the property. Experience was 10/10."},{"n":"Matt","q":"A great cozy stay, super close to everything and accessible. Would highly recommend staying here on visits to the area."}];
 function buildStrips(){
  const ph=$('#phTrack'),rv=$('#rvTrack');let i=0;
@@ -195,11 +197,12 @@ function renderHub(){if(!D)return;
  $('#greet').textContent='Welcome back, '+FIRSTNAME(D.me.user);
  const A=D.currencies.AED,Z=D.currencies.ZAR;const bits=[];if(A)bits.push('AED '+fmt(A.totals.confirmedIn));if(Z)bits.push('ZAR '+fmt(Z.totals.confirmedIn));
  $('#finPill').textContent=bits.length?bits.join(' + ')+' confirmed in':'Open the money dashboard';
- try{const k=propCounts();const hl=$('#homesLine');if(hl)hl.textContent=k.total+' homes · Dubai & South Africa'}catch(e){}
- }
+ const o=$('#opsCard');if(o&&D.operationsUrl){o.setAttribute('href',D.operationsUrl);o.dataset.ready='1'}
+ if(window.CC&&CC.hubCards)CC.hubCards();
+}
 
 let curView=null;
-function route(){const hs=location.hash;const fin=hs.startsWith('#finances')||hs==='#bank';const work=hs.startsWith('#work');const prog=hs.startsWith('#progress')||work;const v=fin?'fin':prog?'prog':'hub';
+function route(){const hs=location.hash;const fin=hs.startsWith('#finances')||hs==='#bank';const work=hs.startsWith('#work');const prog=(hs.startsWith('#progress')||work)&&!(D&&D.me&&D.me.role!=='owner');if((hs.startsWith('#progress')||work)&&D&&D.me&&D.me.role!=='owner'){history.replaceState(null,'','#home')}const v=fin?'fin':prog?'prog':'hub';
  $('#hub').classList.toggle('hide',fin||prog);$('#main').classList.toggle('hide',!fin);$('#prog').classList.toggle('hide',!prog);$('#sync').classList.toggle('hide',!fin);$('#home').classList.toggle('hide',!(fin||prog));
  $('#ttl').textContent=fin?'The Co-Host · Finances':prog?'The Co-Host · Progress':'The Co-Host';
  if(fin&&D&&window.CC){lastKey=null;load().catch(()=>{})}
@@ -208,7 +211,7 @@ function route(){const hs=location.hash;const fin=hs.startsWith('#finances')||hs
  if(hs==='#bank')setTimeout(()=>{const b=document.getElementById('bank');if(b)b.scrollIntoView()},50)}
 window.addEventListener('hashchange',route);
 $('#home').addEventListener('click',()=>{location.hash='#home'});
-route();
+buildStrips();route();
 api('/me').then(m=>{if(!D)$('#greet').textContent='Welcome back, '+FIRSTNAME(m.user)}).catch(()=>{});
 let cs=null;
 let lastKey=null;
