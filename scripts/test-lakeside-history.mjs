@@ -102,7 +102,7 @@ try {
   near(all.reduce((n, b) => n + Number(b.airbnbPayout), 0), TOTAL, 'payouts stored');
   const linked = await api(`/reservations/${twin.id}`); assert.equal(linked.externalId, 'airbnb:HMFP8DF3QD'); assert.match(linked.notes, /Airbnb breakdowns import \(lakeside_breakdowns.csv\)/);
   assert.equal((await api('/cleaning')).filter(t => t.propertyId === L.id).length, tasksBefore, 'no cleaning tasks for past stays');
-  assert.ok((await api('/audit-log')).some(a => a.entity === 'airbnb_breakdown_import'), 'import audit-logged');
+  assert.ok((await api('/audit-log?pageSize=1000').then(b => b?.rows ?? b)).some(a => a.entity === 'airbnb_breakdown_import'), 'import audit-logged');
 
   // ── Re-run: nothing changes ──
   const pv2 = await api('/reservations/airbnb-breakdowns/preview', 'POST', { csv });

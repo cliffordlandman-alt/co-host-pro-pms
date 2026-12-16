@@ -41,11 +41,11 @@ try {
   assert.deepEqual(dylan.properties.map(p => p.match?.id), [GL.id, GH.id]);
   assert.equal(bon.properties[0].match.id, GR.id); assert.equal(bon.properties[0].match.currency, 'AED'); assert.equal(bon.properties[0].expectedCurrency, 'ZAR', 'Garden Retreat to ZAR (Clifford, 3 Oct)'); assert.equal(bon.currencyOption.currency, 'ZAR');
   assert.match(bon.properties[0].problem, /Already assigned to Someone Else/, 'never reassigned from here');
-  const auditBefore = (await api('/audit-log')).length;
+  const auditBefore = (await api('/audit-log?pageSize=1000').then(b => b?.rows ?? b)).length;
   // The card's "Create owner": the normal paths.
   const d = await api('/owners', 'POST', { name: dylan.name, phone: dylan.phone }, 201);
   for (const p of dylan.properties) { await api(`/properties/${p.match.id}`, 'PATCH', { ownerId: d.id }); await api(`/accounting/settings/${p.match.id}`, 'PUT', { cohostPaidToOwner: true }); }
-  const audit = await api('/audit-log');
+  const audit = await api('/audit-log?pageSize=1000').then(b => b?.rows ?? b);
   assert.ok(audit.some(a => a.entity === 'owner' && a.action === 'create' && a.entityId === d.id), 'owner create is audit-logged');
   assert.ok(audit.some(a => a.entity === 'property_settings' && a.entityId === GH.id), 'fee settings change is audit-logged');
   assert.ok(audit.length >= auditBefore + 5);
@@ -62,7 +62,7 @@ try {
   assert.deepEqual(await api('/owners/suggestions'), [], 'dismissed suggestion is gone');
   assert.equal((await api(`/properties/${GR.id}`)).ownerId, other.id, 'Garden Retreat not reassigned');
   await api(`/owners/${b.id}`, 'PATCH', { phone: '+27 83 981 2633' });
-  assert.ok((await api('/audit-log')).some(a => a.entity === 'owner' && a.action === 'update' && a.entityId === b.id), 'owner update is audit-logged');
+  assert.ok((await api('/audit-log?pageSize=1000').then(b => b?.rows ?? b)).some(a => a.entity === 'owner' && a.action === 'update' && a.entityId === b.id), 'owner update is audit-logged');
 
   // ── Co-host payout paid to the owner directly ──
   const mk = async (p, ci, co, gross, cohost) => {

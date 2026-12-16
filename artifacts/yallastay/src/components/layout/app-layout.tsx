@@ -68,7 +68,7 @@ const navGroups: { label: string; collapsible?: boolean; items: NavItem[] }[] = 
       { href: "/verify-bookings", icon: CheckCircle2,    label: "Verify bookings" },
       { href: "/cleaning",        icon: Sparkles,        label: "Cleaning" },
       { href: "/maintenance",     icon: Wrench,          label: "Maintenance" },
-      { href: "/task-centre",     icon: ListChecks,      label: "Task Centre" },
+      { href: "/task-centre",     icon: ListChecks,      label: "Today board" },
       { href: "/ai-staff",        icon: Bot,             label: "AI staff" },
     ],
   },

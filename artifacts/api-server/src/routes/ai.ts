@@ -14,6 +14,12 @@ import { BRAND } from "../../../../lib/brand.mjs";
 import { documentCompanyName } from "./app-settings";
 
 const router = Router();
+// Audit 2026-12: without a key every AI call crashed with a 500. Answer 503 with a plain explanation instead.
+// A paid AI key is a decision for the owner; until then the rules-based Today board and checks are the assistant.
+router.use("/ai", (req, res, next) => {
+  if (process.env.OPENAI_API_KEY || req.path === "/usage") return next();
+  return res.status(503).json({ error: "The AI assistant is switched off on this system (no AI key is configured). Use the Today board and the automatic checks instead.", aiOff: true });
+});
 const MODEL = "gpt-4o-mini";
 
 function makeOpenAI() {

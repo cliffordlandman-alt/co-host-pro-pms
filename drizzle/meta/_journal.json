@@ -239,6 +239,13 @@
       "when": 1791000033000,
       "tag": "0033_audit_triggers",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797400000000,
+      "tag": "0034_audit_trigger_json_fix",
+      "breakpoints": true
     }
   ]
 }

@@ -37,7 +37,7 @@ try {
   const owner = await api('/owners', 'POST', { name: 'Audit Owner' }, 201);
   const p = await api('/properties', 'POST', { name: 'Audit 1BR', unitNumber: 'AU-1', ownerId: owner.id, bedrooms: 1, city: 'Dubai', currency: 'AED', cleaningFee: '100', airbnbIcalUrl: feed }, 201);
   await api(`/properties/${p.id}`, 'PATCH', { name: 'Audit 1BR renamed', bookingComIcalUrl: `https://admin.booking.com/hotel/hoteladmin/ical.html?t=${SECRET}` });
-  const entries = await api('/audit-log');
+  const entries = await api('/audit-log?pageSize=1000').then(b => b?.rows ?? b);
   const mine = entries.filter(e => e.entity === 'property' && e.entityId === p.id);
   assert.ok(mine.length >= 2, 'create and edit are audited');
   assert.ok(!JSON.stringify(entries).includes(SECRET), 'no feed secret in the audit log API');

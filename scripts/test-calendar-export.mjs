@@ -121,7 +121,7 @@ try {
   assert.notEqual(tok2, tok1); assert.ok(TOKEN_RE.test(tok2));
   assert.equal((await raw(`/api/ical/${tok1}/airbnb.ics`)).status, 404, 'old link stops working');
   assert.equal((await raw(`/api/ical/${tok2}/airbnb.ics`)).status, 200);
-  const audit = JSON.stringify(await api('/audit-log?limit=200'));
+  const audit = JSON.stringify(await api('/audit-log?pageSize=1000').then(b => b?.rows ?? b));
   assert.ok(audit.includes('calendar_export'), 'rotation is in the activity log');
   assert.ok(!audit.includes(tok1) && !audit.includes(tok2), 'tokens are redacted in the activity log');
   assert.ok(audit.includes('[redacted]'));

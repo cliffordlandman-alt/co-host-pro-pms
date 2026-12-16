@@ -63,7 +63,7 @@ try {
   assert.deepEqual(changed.currencyChange, { changed: true, from: 'AED', to: 'ZAR', bookingsKeptInOldCurrency: 4, bookingsFollowingNewCurrency: 0, cleaningCostCurrencyKept: false });
   const bon = await api('/owners', 'POST', { name: sug.name, phone: sug.phone }, 201);
   await api(`/properties/${GR.id}`, 'PATCH', { ownerId: bon.id });
-  const audit = await api('/audit-log');
+  const audit = await api('/audit-log?pageSize=1000').then(b => b?.rows ?? b);
   const entry = audit.find(a => a.entity === 'property_currency' && a.entityId === GR.id);
   assert.ok(entry && /"from":"AED"/.test(JSON.stringify(entry.details)) && /"to":"ZAR"/.test(JSON.stringify(entry.details)), 'currency change audit-logged');
   assert.equal((await api(`/properties/${GR.id}`)).currency, 'ZAR');
@@ -134,7 +134,7 @@ try {
   const refused = await api(`/accounting/settings/${CF.id}`, 'PUT', { currency: 'ZAR' }, 409);
   assert.match(refused.error, /cleaning fee setting \(AED 150\.00\) is an amount in AED: enter it in ZAR, or clear it/);
   assert.equal((await api(`/properties/${CF.id}`)).currency, 'AED'); assert.equal((await api(`/reservations/${cfB.id}`)).currency, 'AED');
-  assert.equal((await api('/audit-log')).filter(a => a.entity === 'property_currency' && a.entityId === CF.id).length, 0);
+  assert.equal((await api('/audit-log?pageSize=1000').then(b => b?.rows ?? b)).filter(a => a.entity === 'property_currency' && a.entityId === CF.id).length, 0);
   await api(`/accounting/settings/${CF.id}`, 'PUT', { currency: 'ZAR', cleaningFee: 400 });
   assert.equal(Number((await api('/accounting/settings')).find(s => s.propertyId === CF.id).cleaningFee), 400);
   assert.equal((await api(`/reservations/${cfB.id}`)).currency, 'AED');
@@ -147,7 +147,7 @@ try {
   const peB = await mk(PE, '2026-09-01', '2026-09-03', '700.00');
   assert.equal((await api(`/properties/${PE.id}`, 'PATCH', { currency: 'ZAR' })).currency, 'ZAR');
   assert.equal((await api(`/reservations/${peB.id}`)).currency, 'AED');
-  assert.ok((await api('/audit-log')).some(a => a.entity === 'property_currency' && a.entityId === PE.id));
+  assert.ok((await api('/audit-log?pageSize=1000').then(b => b?.rows ?? b)).some(a => a.entity === 'property_currency' && a.entityId === PE.id));
   // A property that never changed keeps no stamped currency (its statements are untouched).
   assert.equal((await api(`/reservations/${(await mk(ZP, '2026-09-01', '2026-09-03', '100.00')).id}`)).currency, 'ZAR');
 

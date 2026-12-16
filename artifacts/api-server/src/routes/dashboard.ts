@@ -122,7 +122,7 @@ router.get("/dashboard/summary", async (_req, res) => {
     .where(and(ne(maintenanceTicketsTable.status, "completed"), eq(maintenanceTicketsTable.priority, "emergency")))
     .limit(3);
 
-  res.json({
+  const summary: any = {
     todayCheckIns: todayArrivals.length,
     todayCheckOuts: todayDepartures.length,
     occupiedUnits: occupiedCount,
@@ -142,7 +142,16 @@ router.get("/dashboard/summary", async (_req, res) => {
     propertyGrid,
     urgentCleaning,
     urgentMaintenance,
-  });
+  };
+  // Audit 2026-12: reservations and operations staff could read company revenue totals here. Finance figures
+  // now go only to admin, manager and accountant roles.
+  if (!["admin", "super_admin", "manager", "accountant"].includes(res.locals.user?.role)) {
+    for (const k of ["totalRevenue", "financialTotals", "monthRevenue", "monthFinancialTotals"]) delete summary[k];
+    summary.todayArrivals = summary.todayArrivals.map(({ revenue, grossAmount, ownerAmount, managementAmount, ...r }: any) => r);
+    summary.todayDepartures = summary.todayDepartures.map(({ revenue, grossAmount, ownerAmount, managementAmount, ...r }: any) => r);
+    summary.financeHidden = true;
+  }
+  res.json(summary);
 });
 
 export default router;

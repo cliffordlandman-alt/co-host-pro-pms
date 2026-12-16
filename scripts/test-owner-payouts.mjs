@@ -127,7 +127,7 @@ try {
   assert.match((await pay({}, 409)).error, /already marked paid/);
   const pays = (await api('/payments')).filter(p => p.type === 'owner_payout' && String(p.description).startsWith(`Owner statement #${st.id} `));
   assert.equal(pays.length, 2, 'each payout is on the Payouts list once'); assert.ok(pays.some(p => /bank transfer FT-002/.test(p.description) && p.paidAt === '2026-10-02'));
-  assert.ok((await api('/audit-log')).filter(a => a.entity === 'owner_payout').length >= 4, 'payouts and their removal are in the activity log');
+  assert.ok((await api('/audit-log?pageSize=1000').then(b => b?.rows ?? b)).filter(a => a.entity === 'owner_payout').length >= 4, 'payouts and their removal are in the activity log');
 
   // Payout check through the API.
   const G = await api('/properties', 'POST', { name: 'Garden Test', unitNumber: 'G1', ownerId: owner.id, city: 'Dubai', currency: 'AED', bedrooms: 1 }, 201);

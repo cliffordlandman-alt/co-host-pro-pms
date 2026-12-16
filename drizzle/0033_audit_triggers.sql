@@ -24,6 +24,7 @@ BEGIN
   RETURN out;
 END;
 $$;
+--> statement-breakpoint
 
 CREATE OR REPLACE FUNCTION audit_row_change()
 RETURNS trigger
@@ -46,7 +47,7 @@ BEGIN
     RETURN COALESCE(NEW, OLD);
   END IF;
 
-  IF TG_OP = 'UPDATE' AND NEW IS NOT DISTINCT FROM OLD THEN
+  IF TG_OP = 'UPDATE' AND to_jsonb(NEW) IS NOT DISTINCT FROM to_jsonb(OLD) THEN
     RETURN NEW;
   END IF;
 
@@ -93,6 +94,7 @@ BEGIN
   RETURN COALESCE(NEW, OLD);
 END;
 $$;
+--> statement-breakpoint
 
 DO $$
 DECLARE

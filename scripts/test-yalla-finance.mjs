@@ -426,7 +426,7 @@ try {
   assert.equal((await api('/accounting/workbook/2026-09')).income.find(x => x.bookingId === bk.id).status, 'Received');
   await api(`/accounting/workbook/fee-received/${bk.id}`, 'PUT', { receivedOn: '2999-01-01' }, 400);
   await api('/accounting/workbook/fee-received/999999', 'PUT', { receivedOn: '2026-09-18' }, 404);
-  assert.ok((await api('/audit-log')).some(a => a.entity === 'reservation_fee_received'));
+  assert.ok((await api('/audit-log?pageSize=1000').then(b => b?.rows ?? b)).some(a => a.entity === 'reservation_fee_received'));
   assert.equal((await api('/accounting/workbook/2026-09?from=2026-07')).from, '2026-07');
   await api('/accounting/workbook/2026-09?from=2026-10', 'GET', null, 400);
   await api('/accounting/workbook/2026-09?through=2026-09-15', 'GET', null, 400);
@@ -463,12 +463,12 @@ try {
   assert.ok(t2['xl/worksheets/sheet1.xml'].includes('Test Title - Finance Dashboard'));
   await api('/accounting/workbook-settings', 'PUT', { reportTitle: 'x'.repeat(81) }, 400);
   assert.deepEqual(await api('/accounting/workbook-settings', 'PUT', { reportTitle: '' }), { reportTitle: null, expectedCommissions: null });
-  assert.ok((await api('/audit-log')).some(a => a.entity === 'workbook_settings'));
+  assert.ok((await api('/audit-log?pageSize=1000').then(b => b?.rows ?? b)).some(a => a.entity === 'workbook_settings'));
   const texts = xml => [...xml.matchAll(/<t xml:space="preserve">([^<]*)<\/t>/g)].map(m => m[1].replace(/&amp;/g, '&'));
   const row = (xml, n) => texts((xml.match(new RegExp(`<row r="${n}"[^>]*>(.*?)</row>`)) || [])[1] || '');
   assert.deepEqual(row(parts['xl/worksheets/sheet4.xml'], 6), INCOME_HEADERS);
   assert.deepEqual(row(parts['xl/worksheets/sheet5.xml'], 4), EXPENSE_HEADERS);
   assert.ok(parts['xl/worksheets/sheet5.xml'].includes('<f>IF(A5=&quot;&quot;,&quot;&quot;,TEXT(A5,&quot;mmm yyyy&quot;))</f><v>Jul 2026</v>'), 'Month formula as in the master, with its value');
-  assert.ok((await api('/audit-log')).some(a => a.entity === 'yalla_workbook_export'));
+  assert.ok((await api('/audit-log?pageSize=1000').then(b => b?.rows ?? b)).some(a => a.entity === 'yalla_workbook_export'));
   console.log('OK YALLA M1 inputs (deposits, leases, treatment, salary, FX, bank balance), M2 Income/Expense Input and M3 sheets export');
 } catch (e) { console.error(logs.slice(-3000)); throw e; } finally { child.kill('SIGTERM'); }

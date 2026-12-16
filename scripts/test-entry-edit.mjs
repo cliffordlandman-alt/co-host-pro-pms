@@ -43,7 +43,7 @@ try {
   await api(`/accounting/transactions/${e1.id}`, 'PATCH', { reference: 'cleaning:5' }, 400);
   await api('/accounting/transactions/999999', 'PATCH', { amount: 1 }, 404);
   // Activity Log keeps the trail.
-  let audit = (await api('/audit-log')).filter(a => a.entity === 'accounting_transaction' && a.entityId === e1.id);
+  let audit = (await api('/audit-log?pageSize=1000').then(b => b?.rows ?? b)).filter(a => a.entity === 'accounting_transaction' && a.entityId === e1.id);
   assert.ok(audit.some(a => a.action === 'create'), 'create logged');
   const first = audit.filter(a => a.action === 'update').find(a => a.details.changed.amount);
   assert.ok(first, 'update logged'); assert.equal(first.details.before.amount, 100); assert.equal(first.details.after.amount, 120.5);
@@ -70,7 +70,7 @@ try {
   assert.equal((await api('/accounting/transactions')).find(t => t.id === e1.id).amount, 120.5, 'locked entry unchanged');
   // Deleting is logged too.
   await api(`/accounting/transactions/${e2.id}`, 'DELETE', undefined, 204);
-  audit = await api('/audit-log');
+  audit = await api('/audit-log?pageSize=1000').then(b => b?.rows ?? b);
   assert.ok(audit.some(a => a.entity === 'accounting_transaction' && a.entityId === e2.id && a.action === 'delete' && a.details.before.amount === 35));
   console.log('PASS: manual entries edit in place (same rules as adding); Activity Log keeps create/update(before, after)/delete; sent or paid owner months locked with a clear message; automatic entries refused');
 } catch (e) { console.error(e); console.error(logs.slice(-2500)); process.exitCode = 1; }

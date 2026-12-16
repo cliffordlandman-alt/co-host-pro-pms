@@ -107,7 +107,7 @@ try {
   // The stored payout stays Airbnb's latest figure after applying a rounding-difference row.
   await apply(by.HMMISMAT01);
   assert.equal((await api(`/reservations/${mism.id}`)).financials.channelEarnings[0].amount, 325.75, 'stored payout unchanged');
-  assert.ok((await api('/audit-log')).some(a => a.entity === 'reservation' && a.entityId === clean1.id && a.action === 'update'), 'audit logged');
+  assert.ok((await api('/audit-log?pageSize=1000').then(b => b?.rows ?? b)).some(a => a.entity === 'reservation' && a.entityId === clean1.id && a.action === 'update'), 'audit logged');
   // Co-host payout is not deducted anywhere yet: statement owner payout ignores it.
   const gen = await api('/accounting/statements/generate', 'POST', { month: '2026-08' });
   const st = gen.statements.find(s => s.propertyId === S.id); assert.ok(st, 'August statement generated for the property');

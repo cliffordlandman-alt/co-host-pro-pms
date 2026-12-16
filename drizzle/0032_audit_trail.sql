@@ -9,8 +9,10 @@ ALTER TABLE "audit_logs"
   ADD COLUMN IF NOT EXISTS "request_id" varchar(64),
   ADD COLUMN IF NOT EXISTS "route" varchar(200),
   ADD COLUMN IF NOT EXISTS "kind" varchar(20);
+--> statement-breakpoint
 
 UPDATE "audit_logs" SET "kind" = 'change' WHERE "kind" IS NULL;
+--> statement-breakpoint
 
 -- Classify existing rows: emails and numeric user ids are Staff; known automations are System; other tags (e.g. khalid-it) are AI bot.
 UPDATE "audit_logs" SET "actor_type" = CASE
@@ -22,6 +24,7 @@ UPDATE "audit_logs" SET "actor_type" = CASE
   ELSE 'ai_bot'
 END
 WHERE "actor_type" IS NULL;
+--> statement-breakpoint
 
 UPDATE "audit_logs" AS a
 SET "user_id" = u.id, "user_email" = u.email, "user_role" = u.role
@@ -30,10 +33,16 @@ WHERE a.actor_type = 'staff' AND a.user_id IS NULL AND (
   (a.performed_by ~ '^[0-9]+$' AND u.id = a.performed_by::integer)
   OR lower(a.performed_by) = lower(u.email)
 );
+--> statement-breakpoint
 
 CREATE INDEX IF NOT EXISTS audit_logs_created_at_idx ON "audit_logs" ("created_at" DESC);
+--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS audit_logs_actor_type_idx ON "audit_logs" ("actor_type");
+--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS audit_logs_entity_idx ON "audit_logs" ("entity");
+--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS audit_logs_kind_idx ON "audit_logs" ("kind");
+--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS audit_logs_user_email_idx ON "audit_logs" ("user_email");
+--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS audit_logs_view_dedup_idx ON "audit_logs" ("user_id", "route", "created_at") WHERE "kind" = 'view';

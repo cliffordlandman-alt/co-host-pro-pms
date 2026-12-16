@@ -1,4 +1,5 @@
 import taskCentreRouter from "./task-centre";
+import attentionRouter from "./attention";
 import { apiAccess } from "../lib/api-access";
 import { auditContextMiddleware } from "../lib/audit-context";
 import { financeViewLog } from "../lib/finance-view-log";
@@ -57,6 +58,7 @@ router.use((req, res, next) => {
 router.use(aiStaffRouter);
 router.use(aiStaffOpsRouter);
 router.use(waApprovalsRouter);
+router.use(attentionRouter);
 router.use(taskCentreRouter);
 router.use(airbnbImportRouter);
 router.use(storageRouter);

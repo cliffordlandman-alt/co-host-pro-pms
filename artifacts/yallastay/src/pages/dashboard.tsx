@@ -41,6 +41,7 @@ export default function Dashboard() {
   const { data: response, isLoading } = useGetDashboardSummary();
   const data = response as (NonNullable<typeof response> & {
     monthRevenue?: number;
+    financeHidden?: boolean;
     todayArrivals?: Array<{id:number;guestName:string;propertyName:string;unitNumber:string;nights:number;revenue:number;platform:string;paymentStatus:string}>;
     todayDepartures?: Array<{id:number;guestName:string;propertyName:string;unitNumber:string;nights:number;revenue:number;platform:string;paymentStatus:string}>;
     upcomingArrivals?: Array<{id:number;guestName:string;propertyName:string;checkIn:string}>;
@@ -137,7 +138,7 @@ export default function Dashboard() {
             <h1 className="text-xl font-bold mt-0.5">{greeting}, {firstName} 👋</h1>
             <p className="text-white/55 text-sm mt-0.5">Here's your portfolio at a glance.</p>
           </div>
-          <div className="flex flex-row sm:flex-col gap-2 sm:items-end">
+          {!data?.financeHidden && <div className="flex flex-row sm:flex-col gap-2 sm:items-end">
             <div className="bg-white/10 backdrop-blur-sm rounded-xl px-4 py-2 text-center">
               <div className="text-[10px] text-white/55 uppercase tracking-wide font-medium">Month Revenue</div>
               <div className="text-lg font-bold text-teal-300">{aed(isLoading ? 0 : (data?.monthRevenue ?? 0))}</div>
@@ -146,7 +147,7 @@ export default function Dashboard() {
               <div className="text-[10px] text-white/55 uppercase tracking-wide font-medium">Portfolio Total</div>
               <div className="text-lg font-bold text-white">{aed(isLoading ? 0 : (data?.totalRevenue ?? 0))}</div>
             </div>
-          </div>
+          </div>}
         </div>
 
         <div className="relative z-10 mt-4 grid grid-cols-4 sm:grid-cols-6 gap-2">

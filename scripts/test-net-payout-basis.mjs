@@ -81,7 +81,7 @@ try {
   const settings = await api('/accounting/settings');
   for (const id of [GH.id, GL.id]) { const s = settings.find(x => x.propertyId === id); assert.equal(s.feeBasis, 'net-payout'); assert.equal(Number(s.managementFeePercent), 15); assert.equal(s.cohostPaidToOwner, true); }
   assert.equal(settings.find(x => x.propertyId === ST.id).feeBasis, 'gross');
-  assert.ok((await api('/audit-log')).some(a => a.entity === 'property_settings' && a.entityId === GH.id && JSON.stringify(a.details).includes('net-payout')), 'fee basis change audit-logged');
+  assert.ok((await api('/audit-log?pageSize=1000').then(b => b?.rows ?? b)).some(a => a.entity === 'property_settings' && a.entityId === GH.id && JSON.stringify(a.details).includes('net-payout')), 'fee basis change audit-logged');
   await api(`/accounting/settings/${GH.id}`, 'PUT', { feeBasis: 'bogus' }, 400);
 
   const b1 = await mk(GH, 'HMGREY0001', '2026-09-03', '2026-09-06');
