@@ -1,9 +1,11 @@
+import { adjustForClosedMonths } from "../lib/statement-adjustments";
 import { reservationFinancials, financialTotals } from "../../../../lib/reservation-financials.mjs";
 import { pageParams, paged, likeTerm } from "../lib/paging";
 import { dubaiToday } from "../lib/dubai-date";
 import { airbnbEarningsTable, airbnbBookingPayoutsTable } from "@workspace/db";
 import { bedroomCount, bookingFinance } from "../../../../lib/booking-finance.mjs";
 import { loadPropertyFeeSettings, ratesFromSettings } from "../lib/fee-config";
+import { loadFinanceRules } from "../lib/finance-rules";
 import { parseBreakdowns, payoutComparison } from "../lib/airbnb-breakdowns.mjs";
 import { bookingCurrency } from "../../../../lib/booking-currency.mjs";
 import { Router } from "express";
@@ -138,15 +140,24 @@ async function prepareFinance(body: any, existing?: any) {
   // Airbnb payout basis: a direct booking has no channel, so what the guest paid is what was received.
   if (basis === "airbnb-payout" && (input.airbnbPayout == null || input.airbnbPayout === "") && (input.platform ?? "direct") === "direct") input.airbnbPayout = input.grossAmount;
   const rooms = bedroomCount(property) ?? Number(tourismRoomsHint ?? existing?.tourismRooms);
+  const finRules = await loadFinanceRules();
+  // VAT is a company setting (default: not VAT-registered, so 0). Only when the company is VAT-registered does the property's VAT % apply.
   const finance = bookingFinance({total: input.grossAmount, managementPercent: rates.managementPercent,
     cleaningFee: input.cleaningFee ?? 0, nights, rooms, dubai: rates.tourismEnabled,
-    vatRate: rates.vatRate, tourismRate: rates.tourismRate, tourismEnabled: rates.tourismEnabled,
+    vatRate: finRules.vatRegistered ? Number(settings.vatPercent ?? 5) : 0, tourismRate: rates.tourismRate, tourismEnabled: rates.tourismEnabled,
     channelPercent: rates.channelPercent,
     feeBasis: basis ?? "gross", channelFees: input.channelFees ?? null, payout: input.airbnbPayout ?? null,
     // Always the property's current "Include cleaning costs" setting, so the booking's owner amount and
     // the owner statement agree (the statement applies the same setting).
-    deductCleaning: settings.includeCleaning !== false});
-  const { netPayout: _netPayout, rounding: _rounding, ...stored } = finance as any;
+    deductCleaning: settings.includeCleaning !== false,
+    // Company finance rules (Raju, 16 Dec 2026): no VAT; Airbnb management % on the actual Airbnb net payout.
+    platform: input.platform ?? "direct", ...(({ vatRegistered, airbnbNetPayoutRule, managementOnCleaningFee, cleaningFeeIncludesVat }) => ({ vatRegistered, airbnbNetPayoutRule, managementOnCleaningFee, cleaningFeeIncludesVat }))(finRules)});
+  if ((finance as any).airbnbPayoutMissing) {
+    // Unknown Airbnb net payout: keep the booking, drop any estimated split, and leave it unverified so the
+    // statement for its month is held and the booking shows as needing Airbnb's payout or fees.
+    Object.assign(input, { financeMode: null });
+  }
+  const { netPayout: _netPayout, rounding: _rounding, airbnbPayoutMissing: airbnbMissing, flag: airbnbFlag, cleaningFeeVat: _cfv, cleaningFeeExVat: _cfe, ...stored } = finance as any;
   const result = {...input, ...stored, nights};
   for (const field of ["airbnbPayout", "channelFees", "channelPercent", "channelAmount", "tourismRate", "revenue", "grossAmount", "managementPercent", "managementAmount", "tourismFee", "vatAmount", "vatRate", "ownerAmount", "cleaningFee", "balanceDue"]) {
     if (result[field] != null) result[field] = String(result[field]);
@@ -217,7 +228,8 @@ router.get("/reservations/unverified", asyncHandler(async (req, res) => {
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return res.status(400).json({ error: "Choose a month (YYYY-MM)" });
   const propertyId = req.query.propertyId ? parseId(String(req.query.propertyId)) : null;
   const ownerId = req.query.ownerId ? parseId(String(req.query.ownerId)) : null;
-  const conds = [gte(reservationsTable.checkOut, `${month}-01`), lte(reservationsTable.checkOut, `${month}-31`), notInArray(reservationsTable.status, ["cancelled", "blocked"]),
+  const unverifiedMonth = (await loadFinanceRules()).statementMonth;
+  const conds = [unverifiedMonth === "check_out" ? and(gte(reservationsTable.checkOut, `${month}-01`), lte(reservationsTable.checkOut, `${month}-31`)) : and(gte(reservationsTable.checkIn, `${month}-01`), lte(reservationsTable.checkIn, `${month}-31`)), notInArray(reservationsTable.status, ["cancelled", "blocked"]),
     or(sql`${reservationsTable.financeMode} is null`, ne(reservationsTable.financeMode, "inclusive-v1"),
       // verified Airbnb bookings still missing the co-host payout on properties where Airbnb pays it to the owner
       and(eq(reservationsTable.platform, "airbnb"), isNull(reservationsTable.cohostPayout), eq(propertySettingsTable.cohostPaidToOwner, true)),
@@ -285,6 +297,7 @@ async function buildBreakdownPreview(csv: unknown, propertyFor: Record<string, u
   const earnings = codes.length ? await db.select().from(airbnbEarningsTable).where(inArray(airbnbEarningsTable.confirmationCode, codes)) : [];
   const properties = await db.select().from(propertiesTable);
   const lockRows = await db.select({ propertyId: ownerStatementsTable.propertyId, month: ownerStatementsTable.month }).from(ownerStatementsTable).where(ne(ownerStatementsTable.status, "draft"));
+  const importLockMonth = (await loadFinanceRules()).statementMonth;
   const seen = new Map<string, number>(); for (const r of rows) seen.set(r.code, (seen.get(r.code) ?? 0) + 1);
   const settingsCache = new Map<number, any>();
   const settingsOf = async (pid: number) => { if (!settingsCache.has(pid)) settingsCache.set(pid, await loadPropertyFeeSettings(db, pid)); return settingsCache.get(pid); };
@@ -346,7 +359,7 @@ async function buildBreakdownPreview(csv: unknown, propertyFor: Record<string, u
       propertyName = target!.name;
     }
     const checkOut = r?.checkOut ?? row.checkOut;
-    if (checkOut && lockRows.some(l => l.propertyId === target!.id && l.month === String(checkOut).slice(0, 7))) blocking.push(`The ${String(checkOut).slice(0, 7)} statement for this property was already sent or paid`);
+    if (checkOut && lockRows.some(l => l.propertyId === target!.id && l.month === String(importLockMonth === "check_out" ? checkOut : (r?.checkIn ?? row.checkIn ?? checkOut)).slice(0, 7))) review.push(`The ${String(importLockMonth === "check_out" ? checkOut : (r?.checkIn ?? row.checkIn ?? checkOut)).slice(0, 7)} statement for this property was already sent or paid: it is accepted and the difference goes to the next open statement as an adjustment`);
     if (!row.currency) blocking.push("No currency in the file");
     else if (row.currency !== currency) blocking.push(`File currency ${row.currency} differs from the ${r ? "booking's" : "property's"} ${currency}`);
     if (r && ["cancelled", "blocked"].includes(r.status)) blocking.push(`Booking is ${r.status}`);
@@ -552,10 +565,13 @@ function validateBooking(input: any) {
   if (input.guestEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.guestEmail)) throw new Error("Enter a valid guest email");
   return input;
 }
-/** opts.historical: a stay imported after the fact (checkout already past) gets no checkout clean. */
+/** Editing an existing booking whose checkout is already past never creates a new checkout clean (16 Dec 2026 fix).
+ *  opts.historical: a stay imported after the fact (checkout already past) gets no checkout clean. */
 /** opts.overlapOk: Airbnb bookings (external ids) a past stay may overlap, because Airbnb's own record does (breakdowns import, after review). */
 async function saveBooking(input: any, id?: number, opts: { historical?: boolean; overlapOk?: string[] } = {}) {
  return db.transaction(async tx => {
+  const lockMonth = (await loadFinanceRules()).statementMonth;
+  let closedMonthChange = false;
   const [property] = await tx.select().from(propertiesTable).where(eq(propertiesTable.id,Number(input.propertyId))).for("update");
   if (!property) throw new Error("Choose an existing property");
   const [existing] = id ? await tx.select().from(reservationsTable).where(eq(reservationsTable.id,id)).for("update") : [];
@@ -572,9 +588,10 @@ async function saveBooking(input: any, id?: number, opts: { historical?: boolean
     .filter(c => !(opts.overlapOk?.includes(String(c.externalId)) && input.checkOut < today && c.checkOut < today));
    if (conflicts.length) throw new Error("These dates overlap an existing reservation or blocked dates");
   }
-  const locked = await tx.select({id:ownerStatementsTable.id}).from(ownerStatementsTable).where(and(inArray(ownerStatementsTable.propertyId,[input.propertyId,...(existing?[existing.propertyId]:[])]),inArray(ownerStatementsTable.month,[input.checkOut.slice(0,7),...(existing?[existing.checkOut.slice(0,7)]:[])]),ne(ownerStatementsTable.status,"draft")));
-  if (locked.length && (!existing || ["propertyId","financeMode","grossAmount","revenue","managementPercent","managementAmount","cleaningFee","channelPercent","channelAmount","vatRate","vatAmount","tourismRate","tourismFee","ownerAmount","cohostPayout","channelFees","airbnbPayout","feeBasis","checkIn","checkOut","status"].some(k=>String((existing as any)[k])!==String(input[k])))) throw new Error("This booking belongs to a published statement. Finance changes require an adjustment.");
+  const locked = await tx.select({id:ownerStatementsTable.id}).from(ownerStatementsTable).where(and(inArray(ownerStatementsTable.propertyId,[input.propertyId,...(existing?[existing.propertyId]:[])]),inArray(ownerStatementsTable.month, lockMonth === "check_out" ? [input.checkOut.slice(0,7),...(existing?[existing.checkOut.slice(0,7)]:[])] : [input.checkIn.slice(0,7),...(existing?[existing.checkIn.slice(0,7)]:[])]),ne(ownerStatementsTable.status,"draft")));
+  if (locked.length && (!existing || ["propertyId","financeMode","grossAmount","revenue","managementPercent","managementAmount","cleaningFee","channelPercent","channelAmount","vatRate","vatAmount","tourismRate","tourismFee","ownerAmount","cohostPayout","channelFees","airbnbPayout","feeBasis","checkIn","checkOut","status"].some(k=>String((existing as any)[k])!==String(input[k])))) closedMonthChange = true; // accepted: the difference goes to the next open statement as an adjustment line
   const [row] = id ? await tx.update(reservationsTable).set(input).where(eq(reservationsTable.id,id)).returning() : await tx.insert(reservationsTable).values(input).returning();
+  if (closedMonthChange) { try { (row as any).statementAdjustments = await adjustForClosedMonths(tx, existing, row, lockMonth, null); } catch (e) { console.error("adjustment", (e as Error).message); throw e; } }
   // Keep the payments ledger and the booking balance in step: a balance change made on the booking itself
   // (e.g. choosing "Paid") is posted as a payment or reversal, so the two can never disagree.
   if (row.financeMode==="inclusive-v1" && row.balanceDue!=null && (!existing || (existing.financeMode==="inclusive-v1" && existing.balanceDue!=null))) {
@@ -586,7 +603,7 @@ async function saveBooking(input: any, id?: number, opts: { historical?: boolean
   const tasks = await tx.select().from(cleaningTasksTable).where(eq(cleaningTasksTable.reservationId,row.id));
   if (["cancelled","blocked"].includes(row.status)) {
    for (const task of tasks) if (!["approved","completed"].includes(task.status)) await tx.update(cleaningTasksTable).set({status:"cancelled"}).where(eq(cleaningTasksTable.id,task.id));
-  } else if (!tasks.length && !(opts.historical && row.checkOut < dubaiToday())) {
+  } else if (!tasks.length && !(opts.historical && row.checkOut < dubaiToday()) && !(id && row.checkOut < dubaiToday())) {
    await tx.insert(cleaningTasksTable).values({propertyId:row.propertyId,reservationId:row.id,status:"dirty",scheduledDate:row.checkOut,scheduledTime:"11:00"});
   } else {
    for (const task of tasks) if (!["approved","completed"].includes(task.status)) await tx.update(cleaningTasksTable).set({propertyId:row.propertyId,scheduledDate:row.checkOut,status:task.status==="cancelled"?"dirty":task.status}).where(eq(cleaningTasksTable.id,task.id));
@@ -614,7 +631,7 @@ router.patch("/reservations/:id", asyncHandler(async (req,res)=>{
  if (!existing) return res.status(404).json({error:"Not found"});
  try {
   let input = validateBooking(await prepareFinance({...req.body}, existing));
-  if (existing.financeMode === "inclusive-v1" && input.financeMode !== "inclusive-v1") throw new Error("Financial calculation cannot be removed");
+  if (existing.financeMode === "inclusive-v1" && input.financeMode !== "inclusive-v1" && !(input.platform === "airbnb" && input.managementAmount == null)) throw new Error("Financial calculation cannot be removed");
   const total = Number(input.grossAmount ?? input.revenue ?? 0);
   const previousPaid = Math.max(0,Number(existing.grossAmount ?? existing.revenue)-Number(existing.balanceDue ?? 0));
   input.balanceDue = input.paymentStatus === "unknown" ? null : String(input.paymentStatus === "paid" ? 0 : req.body.balanceDue ?? (input.paymentStatus === "pending" ? total : Math.max(0,total-previousPaid)));

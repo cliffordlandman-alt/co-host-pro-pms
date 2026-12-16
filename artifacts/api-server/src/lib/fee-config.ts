@@ -17,7 +17,7 @@ export function defaultFeeSettings(p: PropertyLike) {
   return {
     id: null as number | null,
     propertyId: p.id,
-    tourismRate: "10", tourismEnabled: dubai, vatEnabled: dubai,
+    tourismRate: "10", tourismEnabled: dubai, vatEnabled: false,
     tourismConfirmed: false, vatConfirmed: false,
     managementFeePercent: "20",
     cleaningFee: null as string | null,
@@ -60,7 +60,8 @@ export function ratesFromSettings(s: EffectiveSettings, platform: string | null 
   return {
     managementPercent: num(s.managementFeePercent, 20),
     channelPercent: channelPercentFor(s, platform),
-    vatRate: s.vatEnabled ? num(s.vatPercent, 5) : 0,
+    // Not VAT-registered (Raju, 16 Dec 2026): VAT is never applied, whatever a property setting says.
+    vatRate: 0,
     tourismEnabled: !!s.tourismEnabled,
     tourismRate: num(s.tourismRate, 10),
   };

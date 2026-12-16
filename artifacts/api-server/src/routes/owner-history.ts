@@ -7,6 +7,7 @@ import { Router } from "express";
 import { db, propertiesTable, ownersTable, reservationsTable, accountingTransactionsTable, maintenanceTicketsTable, propertySettingsTable, ownerStatementsTable, airbnbBookingPayoutsTable, appSettingsTable } from "@workspace/db";
 import { eq, and, ne } from "drizzle-orm";
 import { ownerStatementCalc } from "../../../../lib/owner-statement-calc.mjs";
+import { loadFinanceRules } from "../lib/finance-rules";
 import { autoStatementDecision } from "../../../../lib/auto-statements.mjs";
 import { confirmationCode } from "../../../../lib/booking-currency.mjs";
 import { refreshOwnerStatements } from "../lib/owner-statements";
@@ -37,8 +38,9 @@ async function loadHistory(propertyId: number) {
 }
 
 /** Months from the first to the last month with a stay, owner entry or statement (bounded by from/to). */
+let historyMonth = "check_out";
 function activeMonths(h: NonNullable<Awaited<ReturnType<typeof loadHistory>>>, from?: string, to?: string) {
-  const set = new Set<string>([...h.bookings.map(b => b.checkOut.slice(0, 7)), ...h.expenses.map(e => String(e.date).slice(0, 7)), ...h.tickets.map(t => String(t.completedAt ?? "").slice(0, 7)).filter(Boolean), ...h.statements.map(s => s.month)]);
+  const set = new Set<string>([...h.bookings.map(b => String(historyMonth === "check_out" ? b.checkOut : b.checkIn).slice(0, 7)), ...h.expenses.map(e => String(e.date).slice(0, 7)), ...h.tickets.map(t => String(t.completedAt ?? "").slice(0, 7)).filter(Boolean), ...h.statements.map(s => s.month)]);
   return [...set].filter(m => MONTH.test(m) && (!from || m >= from) && (!to || m <= to)).sort();
 }
 
@@ -46,12 +48,13 @@ router.get("/accounting/owner-history", asyncHandler(async (req, res) => {
   const propertyId = parseId(String(req.query.propertyId ?? ""));
   if (!propertyId) return res.status(400).json({ error: "Choose a property" });
   const from = MONTH.test(String(req.query.from ?? "")) ? String(req.query.from) : undefined, to = MONTH.test(String(req.query.to ?? "")) ? String(req.query.to) : undefined;
+  historyMonth = (await loadFinanceRules()).statementMonth;
   const h = await loadHistory(propertyId);
   if (!h) return res.status(404).json({ error: "Property not found" });
   const months = activeMonths(h, from, to).map(month => {
     const found = h.statements.filter(s => s.month === month);
     const published = found.length === 1 && found[0].status !== "draft" ? found[0] : null;
-    const calc = ownerStatementCalc({ property: h.property, rules: h.rules, bookings: h.bookings, expenses: h.expenses, tickets: h.tickets, month, payouts: h.payouts });
+    const calc = ownerStatementCalc({ statementMonth: historyMonth, property: h.property, rules: h.rules, bookings: h.bookings, expenses: h.expenses, tickets: h.tickets, month, payouts: h.payouts });
     const details = published?.bookingDetails ?? calc.statement?.bookingDetails ?? null;
     const stays = details ? JSON.parse(details) : calc.recognized.map(r => ({ id: r.id, code: confirmationCode(r.externalId), guestName: r.guestName, checkIn: r.checkIn, checkOut: r.checkOut, platform: r.platform, verified: r.financeMode === "inclusive-v1" }));
     const fig = published ? { currency: published.currency || "AED", gross: cents(published.grossRevenue), channel: cents(published.platformFees), management: cents(published.managementFee), cleaning: cents(published.cleaningCosts),
@@ -83,6 +86,7 @@ router.post("/accounting/owner-history/generate", asyncHandler(async (req, res) 
   const h = await loadHistory(propertyId);
   if (!h) return res.status(404).json({ error: "Property not found" });
   if (!h.property.ownerId) return res.status(409).json({ error: "Link an owner to this property first" });
+  historyMonth = (await loadFinanceRules()).statementMonth;
   const current = dubaiToday().slice(0, 7);
   const months = activeMonths(h).filter(m => m < current);
   let generated = 0, locked = 0; const skipped: any[] = [];

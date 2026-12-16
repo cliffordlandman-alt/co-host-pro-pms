@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { Request, Response, NextFunction } from 'express';
 import { db, usersTable, ownersTable, propertiesTable, reservationsTable, ownerStatementsTable, staffTable, cleaningTasksTable, maintenanceTicketsTable, ownerPayoutsTable } from '@workspace/db';
 import { eq, and, inArray, ne, sql } from 'drizzle-orm';
@@ -36,8 +37,22 @@ export async function apiAccess(req: Request, res: Response, next: NextFunction)
     if (req.method === 'GET' && canRead(bot, req.path)) return next();
     return res.status(403).json({error:'Bots can read their own pages only; send changes as proposals (POST /api/ai-staff/bot/proposals)'});
   }
+  // Short-lived signed file links (local private storage) carry their own HMAC, checked in routes/local-storage.ts.
+  if (req.method === 'GET' && req.path.startsWith('/storage/objects/uploads/') && typeof req.query.sig === 'string') return next();
   const token = getTokenPayload(req);
   if (!token) return res.status(401).json({error:'Please sign in'});
+  if (token && !token.owner) {
+    const header = String(req.headers.authorization || '');
+    const raw = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+    if (raw) {
+      try {
+        const h = createHash('sha256').update(raw).digest('hex');
+        const r: any = await db.execute(sql`select 1 from revoked_tokens where token_hash = ${h} limit 1`);
+        const rows = Array.isArray(r) ? r : r?.rows ?? [];
+        if (rows.length) return res.status(401).json({ error: 'You have signed out. Please sign in again.' });
+      } catch { /* table missing before migration 0036: nothing revoked */ }
+    }
+  }
   if (token.role === 'owner_portal') {
     const [owner] = await db.select({id:ownersTable.id}).from(ownersTable).where(eq(ownersTable.id,token.id));
     if (!owner || req.method !== 'GET') return res.status(403).json({error:'Owner access is read only'});
@@ -65,6 +80,15 @@ export async function apiAccess(req: Request, res: Response, next: NextFunction)
   res.locals.user = user;
   setAuditUser({ id: user.id, email: user.email, role: user.role });
   req.headers['x-user-id'] = String(user.id);
+  // Reservations, operations, cleaners and maintenance staff never see owner payouts, owner shares or company commission (audit, Dec 2026).
+  if (['reservations','operations','cleaner','maintenance'].includes(user.role)) {
+    const HIDE = new Set(['ownerAmount','managementAmount','managementPercent','ownerPayout','ownerShare','ownerBalance','managementFee','companyIncome','companyNet','paidByAirbnb','cohostPayout','netToCompany']);
+    const strip = (v: any): any => Array.isArray(v) ? v.map(strip) : v && typeof v === 'object' && !(v instanceof Date) ? Object.fromEntries(Object.entries(v).filter(([k]) => !HIDE.has(k)).map(([k, x]) => [k, strip(x)])) : v;
+    const orig = res.json.bind(res);
+    (res as any).json = (body: any) => orig(strip(body));
+    const root = req.path.split('/')[1];
+    if (req.method === 'GET' && (root === 'accounting' || root === 'owner-payouts' || req.path.startsWith('/task-centre/owner-balances') || root === 'payout-check')) return res.status(403).json({ error: 'Your role does not have access to owner money' });
+  }
   if (['admin','super_admin'].includes(user.role)) return next();
   const root = req.path.split('/')[1];
   if (['auth','session'].includes(root)) return next();
@@ -95,10 +119,10 @@ export async function apiAccess(req: Request, res: Response, next: NextFunction)
     return res.status(403).json({error:"Only your assigned tasks are available"});
   }
   const allowed: Record<string,string[]> = {
-    manager:['compliance','calendar-sync','dashboard','properties','owners','staff','reservations','cleaning','maintenance','payments','reports','accounting','notifications','messages','reviews','documents','pricing','platforms','channels','task-centre','guests'],
-    reservations:['compliance','dashboard','properties','reservations','messages','notifications','task-centre','guests'],
-    operations:['compliance','dashboard','properties','reservations','cleaning','maintenance','staff','notifications','task-centre','guests'],
-    accountant:['compliance','properties','owners','reservations','payments','accounting','reports','dashboard','notifications'],
+    manager:['compliance','calendar-sync','dashboard','properties','owners','staff','reservations','cleaning','maintenance','payments','reports','accounting','notifications','messages','reviews','documents','pricing','platforms','channels','task-centre','guests','storage'],
+    reservations:['compliance','dashboard','properties','reservations','messages','notifications','task-centre','guests','storage'],
+    operations:['compliance','dashboard','properties','reservations','cleaning','maintenance','staff','notifications','task-centre','guests','storage'],
+    accountant:['compliance','properties','owners','reservations','payments','accounting','reports','dashboard','notifications','storage'],
   };
   if (!(allowed[user.role] || []).includes(root)) return res.status(403).json({error:'Your role does not have access to this area'});
   if (['reservations','operations','accountant'].includes(user.role) && ['properties','owners','staff','dashboard'].includes(root) && req.method !== 'GET') return res.status(403).json({error:'Administrator access required'});

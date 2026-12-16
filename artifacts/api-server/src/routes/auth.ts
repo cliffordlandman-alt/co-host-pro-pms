@@ -1,4 +1,6 @@
+import { createHash } from "node:crypto";
 import { issueToken, verifyToken } from "../lib/session-token";
+import { getTokenPayload } from "../lib/auth-middleware";
 import { Router } from "express";
 import { db, usersTable } from "@workspace/db";
 import { eq, sql } from "drizzle-orm";
@@ -93,7 +95,16 @@ router.get("/auth/me", async (req, res) => {
   }
 });
 
-router.post("/auth/logout", (_req, res) => {
+router.post("/auth/logout", async (req, res) => {
+  // Server-side revocation: the presented token stops working immediately, on every device that holds it.
+  const header = String(req.headers.authorization || "");
+  const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
+  if (token) {
+    const payload = getTokenPayload(req) as any;
+    const exp = payload?.exp ? new Date(Number(payload.exp)) : new Date(Date.now() + 7 * 864e5);
+    const hash = createHash("sha256").update(token).digest("hex");
+    try { await db.execute(sql`insert into revoked_tokens (token_hash, user_id, expires_at) values (${hash}, ${payload?.id ?? null}, ${exp.toISOString()}) on conflict (token_hash) do nothing`); } catch (e) { return res.status(500).json({ error: "Could not sign out on the server" }); }
+  }
   res.json({ ok: true });
 });
 
@@ -109,6 +120,7 @@ router.get("/users", async (_req, res) => {
 router.post("/users", async (req, res) => {
   const { name, email, password, role, phone } = req.body;
   if (!name || !email || !password || !role) return res.status(400).json({ error: "Missing required fields" });
+  if (role === "admin" && res.locals.user?.role !== "super_admin") return res.status(403).json({ error: "Only the super admin can create an admin" });
   if (typeof password !== "string" || password.length < 8 || !["admin", "manager", "reservations", "operations", "cleaner", "maintenance", "accountant"].includes(role)) return res.status(400).json({error:"Valid role and password of at least 8 characters required"});
   const existing = await db.select({ id: usersTable.id }).from(usersTable).where(eq(usersTable.email, email.toLowerCase().trim()));
   if (existing.length > 0) return res.status(400).json({ error: "Email already exists" });
@@ -120,6 +132,10 @@ router.post("/users", async (req, res) => {
 
 router.patch("/users/:id", async (req, res) => {
   const id = parseInt(req.params.id);
+  {
+    const [target] = await db.select({ role: usersTable.role }).from(usersTable).where(eq(usersTable.id, id));
+    if (res.locals.user?.role !== "super_admin" && (req.body?.role === "admin" || target?.role === "admin" || target?.role === "super_admin")) return res.status(403).json({ error: "Only the super admin can grant or change admin access" });
+  }
   const updates = Object.fromEntries(Object.entries(req.body).filter(([key]) => ["name", "phone", "role", "status"].includes(key)));
   if (updates.role && !["admin", "manager", "reservations", "operations", "cleaner", "maintenance", "accountant"].includes(String(updates.role))) return res.status(400).json({error:"Invalid role"});
   if (updates.status && !["active", "inactive"].includes(String(updates.status))) return res.status(400).json({error:"Invalid status"});
@@ -137,6 +153,10 @@ router.patch("/users/:id", async (req, res) => {
 });
 
 router.delete("/users/:id", async (req, res) => {
+  {
+    const [target] = await db.select({ role: usersTable.role }).from(usersTable).where(eq(usersTable.id, parseInt(req.params.id)));
+    if (res.locals.user?.role !== "super_admin" && (target?.role === "admin" || target?.role === "super_admin")) return res.status(403).json({ error: "Only the super admin can delete an admin" });
+  }
   if (Number(req.params.id) === res.locals.user.id) return res.status(400).json({error:"You cannot delete your own account"});
   await db.delete(usersTable).where(eq(usersTable.id, parseInt(req.params.id)));
   res.status(204).end();

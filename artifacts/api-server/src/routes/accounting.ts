@@ -1,4 +1,5 @@
 import { aedEquivalent, FX_DEFAULT } from "../../../../lib/fx-convert.mjs";
+import { loadFinanceRules } from "../lib/finance-rules";
 import { refreshOwnerStatements, duplicateOwnerStatements, awaitDraftRefresh } from "../lib/owner-statements";
 import { dubaiToday } from "../lib/dubai-date";
 import { companyStatement } from "../../../../lib/company-statement.mjs";
@@ -121,13 +122,14 @@ router.get("/accounting/settings", asyncHandler(async (_req, res) => {
  * (those statements are locked) and counted in the response.
  */
 async function applyIncludeCleaning(tx: any, propertyId: number, include: boolean) {
+  const includeMonth = (await loadFinanceRules()).statementMonth;
   const locked = new Set((await tx.select({ month: ownerStatementsTable.month }).from(ownerStatementsTable)
     .where(and(eq(ownerStatementsTable.propertyId, propertyId), ne(ownerStatementsTable.status, "draft")))).map((r: any) => r.month));
   const bookings = await tx.select().from(reservationsTable).where(and(eq(reservationsTable.propertyId, propertyId), eq(reservationsTable.financeMode, "inclusive-v1")));
   const c = (v: unknown) => Math.round(Number(v || 0) * 100);
   let updated = 0, skipped = 0;
   for (const b of bookings) {
-    if (locked.has(String(b.checkOut).slice(0, 7))) { skipped++; continue; }
+    if (locked.has(String(includeMonth === "check_out" ? b.checkOut : b.checkIn).slice(0, 7))) { skipped++; continue; }
     const owner = c(b.revenue) - c(b.managementAmount) - c(b.channelAmount) - (include ? c(b.cleaningFee) : 0);
     if (owner === c(b.ownerAmount)) continue;
     await tx.update(reservationsTable).set({ ownerAmount: (owner / 100).toFixed(2) }).where(eq(reservationsTable.id, b.id));
@@ -480,6 +482,8 @@ router.get("/accounting/statements", asyncHandler(async (req, res) => {
       ownerPayout: ownerStatementsTable.ownerPayout,
       paidByAirbnb: ownerStatementsTable.paidByAirbnb,
       feeBasis: ownerStatementsTable.feeBasis,
+      adjustmentsTotal: ownerStatementsTable.adjustmentsTotal,
+      adjustments: ownerStatementsTable.adjustments,
       nightsOccupied: ownerStatementsTable.nightsOccupied,
       bookingsCount: ownerStatementsTable.bookingsCount,
       status: ownerStatementsTable.status,

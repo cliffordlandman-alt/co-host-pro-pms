@@ -110,6 +110,8 @@ export const ownerStatementsTable = pgTable("owner_statements", {
   paidByAirbnb: numeric("paid_by_airbnb", { precision: 10, scale: 2 }).notNull().default("0"),
   /** "net-payout" when generated on that fee basis; null = standard. */
   feeBasis: text("fee_basis"),
+  adjustmentsTotal: numeric("adjustments_total", { precision: 12, scale: 2 }).notNull().default("0"),
+  adjustments: text("adjustments"),
   nightsOccupied: integer("nights_occupied").notNull().default(0),
   bookingsCount: integer("bookings_count").notNull().default(0),
   status: text("status").notNull().default("draft"),

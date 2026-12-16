@@ -1,3 +1,6 @@
+import { loadFinanceRules } from "../lib/finance-rules";
+import { normalizeFinanceRules } from "../../../../lib/finance-rules.mjs";
+import { insertAuditLog } from "../lib/audit";
 // Attention board, booking lifecycle, owner balances and a rules-based daily brief (audit build, Dec 2026).
 // Everything here is read-only and computed from live records; nothing is sent and nothing is changed.
 // "owner" on an item = who is responsible; "due" = the deadline; "approval" says whether acting on it may be automated.
@@ -23,7 +26,7 @@ async function settings() {
   const v: any = row?.value ?? {};
   // ASSUMPTIONS (no agreed source found): owners are paid by the 15th of the month after the statement month;
   // statements are prepared by the 6th (agreed: automatic statements on the 6th); maintenance is overdue after 3 days.
-  return { payoutDueDay: Number(v.payoutDueDay) || 15, statementDay: Number(v.statementDay) || 6, maintenanceSlaDays: Number(v.maintenanceSlaDays) || 3, staleCleanDays: Number(v.staleCleanDays) || 30 };
+  return { payoutDueDay: (await loadFinanceRules()).payoutDueDay, statementDay: Number(v.statementDay) || 6, maintenanceSlaDays: Number(v.maintenanceSlaDays) || 3, staleCleanDays: Number(v.staleCleanDays) || 30 };
 }
 
 export async function loadAll() {
@@ -35,7 +38,7 @@ export async function loadAll() {
   return { bookings, properties, cleaning, maintenance, statements, payouts, owners, staff, permits, txs };
 }
 
-export function buildBoard(all: Awaited<ReturnType<typeof loadAll>>, role: string, today: string, cfg: Awaited<ReturnType<typeof settings>>) {
+export function buildBoard(all: Awaited<ReturnType<typeof loadAll>>, role: string, today: string, cfg: Awaited<ReturnType<typeof settings>>, fin: ReturnType<typeof normalizeFinanceRules> = normalizeFinanceRules({})) {
   const { bookings, properties, cleaning, maintenance, statements, payouts, owners, staff, permits } = all;
   const prop = (id: number) => properties.find(p => p.id === id);
   const pname = (id: number) => { const p = prop(id); return p ? p.name + (p.unitNumber ? " · " + p.unitNumber : "") : "Property #" + id; };
@@ -106,7 +109,7 @@ export function buildBoard(all: Awaited<ReturnType<typeof loadAll>>, role: strin
     const lastMonth = addMonths(today.slice(0, 7), -1);
     const stDue = today.slice(0, 7) + "-" + String(cfg.statementDay).padStart(2, "0");
     for (const p of activeProps.filter(p => p.ownerId)) {
-      const had = live.some(b => b.propertyId === p.id && String(b.checkOut).slice(0, 7) === lastMonth);
+      const had = live.some(b => b.propertyId === p.id && String(fin.statementMonth === "check_out" ? b.checkOut : b.checkIn).slice(0, 7) === lastMonth);
       if (!had) continue;
       const st = statements.find(s => s.propertyId === p.id && s.month === lastMonth);
       if (!st || st.status === "draft") {
@@ -134,16 +137,16 @@ export function buildBoard(all: Awaited<ReturnType<typeof loadAll>>, role: strin
 }
 
 router.get("/task-centre/today", async (_req, res) => {
-  const today = dubaiToday(), cfg = await settings(), all = await loadAll();
+  const today = dubaiToday(), cfg = await settings(), fin = await loadFinanceRules(), all = await loadAll();
   const role = res.locals.user?.role;
-  const items = buildBoard(all, role, today, cfg);
+  const items = buildBoard(all, role, today, cfg, fin);
   const count = (s: string) => items.filter(i => i.section === s).length;
   res.json({ today, generatedAt: new Date().toISOString(), assumptions: { payoutDueDay: cfg.payoutDueDay, statementDay: cfg.statementDay, maintenanceSlaDays: cfg.maintenanceSlaDays }, counts: { high: items.filter(i => i.urgency === "high").length, today: count("today"), overdue: count("overdue"), upcoming: count("upcoming"), finance: count("finance"), data: count("data") }, items });
 });
 
 router.get("/task-centre/owner-balances", async (_req, res) => {
   if (!FINANCE_ROLES.includes(res.locals.user?.role)) return res.status(403).json({ error: "Finance roles only" });
-  const today = dubaiToday(), cfg = await settings();
+  const today = dubaiToday(), cfg = await settings(), fin = await loadFinanceRules();
   const [statements, payouts, owners, properties] = await Promise.all([db.select().from(ownerStatementsTable), db.select().from(ownerPayoutsTable), db.select().from(ownersTable), db.select().from(propertiesTable)]);
   const rows: any[] = [];
   for (const o of owners) {
@@ -169,9 +172,9 @@ router.get("/task-centre/owner-balances", async (_req, res) => {
 
 // Rules-based brief: no AI service is called. It says plainly what it could not check.
 router.get("/task-centre/brief", async (_req, res) => {
-  const today = dubaiToday(), cfg = await settings(), all = await loadAll();
+  const today = dubaiToday(), cfg = await settings(), fin = await loadFinanceRules(), all = await loadAll();
   const role = res.locals.user?.role;
-  const items = buildBoard(all, role, today, cfg);
+  const items = buildBoard(all, role, today, cfg, fin);
   const n = (f: (i: Item) => boolean) => items.filter(f).length;
   const lines: string[] = [];
   lines.push("Today " + today + ": " + n(i => i.type === "Arrival today") + " arrivals, " + n(i => i.type === "Departure today") + " departures, " + n(i => i.type === "Turnover today" || i.type === "Clean due today") + " cleans due.");
@@ -190,14 +193,14 @@ router.get("/task-centre/brief", async (_req, res) => {
 router.get("/reservations/:id/lifecycle", async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: "Invalid id" });
-  const today = dubaiToday(), all = await loadAll();
+  const today = dubaiToday(), fin = await loadFinanceRules(), all = await loadAll();
   const b = all.bookings.find(x => x.id === id);
   if (!b) return res.status(404).json({ error: "Not found" });
   const p = all.properties.find(x => x.id === b.propertyId);
   const role = res.locals.user?.role, finance = FINANCE_ROLES.includes(role);
   const cleans = all.cleaning.filter(t => t.reservationId === id && t.status !== "cancelled");
   const clean = cleans[0];
-  const month = String(b.checkOut).slice(0, 7);
+  const month = String(fin.statementMonth === "check_out" ? b.checkOut : b.checkIn).slice(0, 7);
   const st = all.statements.find(s => s.propertyId === b.propertyId && s.month === month);
   const paidOut = st ? all.payouts.filter(x => x.statementId === st.id).reduce((n, x) => n + cents(x.amount), 0) : 0;
   const cancelled = b.status === "cancelled";
@@ -227,3 +230,27 @@ router.get("/reservations/:id/lifecycle", async (req, res) => {
 });
 
 export default router;
+
+// Company finance rules (lib/finance-rules.mjs): view, and change by admin / super admin / accountant.
+router.get("/accounting/finance-rules", async (req, res) => {
+  const role = String(res.locals.user?.role ?? "");
+  if (!["admin", "super_admin", "manager", "accountant"].includes(role)) return res.status(403).json({ error: "Finance roles only" });
+  res.json(await loadFinanceRules());
+});
+router.put("/accounting/finance-rules", async (req, res) => {
+  const role = String(res.locals.user?.role ?? "");
+  if (!["admin", "super_admin", "accountant"].includes(role)) return res.status(403).json({ error: "Only admin or accountant can change finance rules" });
+  const body = req.body ?? {};
+  const allowed = ["vatRegistered", "cleaningFeeIncludesVat", "airbnbNetPayoutRule", "statementMonth", "managementOnCleaningFee", "payoutDueDay"];
+  const bad = Object.keys(body).filter(k => !allowed.includes(k));
+  if (bad.length) return res.status(400).json({ error: "Unknown rule: " + bad.join(", ") });
+  if (body.statementMonth !== undefined && !["check_in", "check_out"].includes(body.statementMonth)) return res.status(400).json({ error: "statementMonth must be check_in or check_out" });
+  if (body.payoutDueDay !== undefined && !(Number.isInteger(Number(body.payoutDueDay)) && Number(body.payoutDueDay) >= 1 && Number(body.payoutDueDay) <= 28)) return res.status(400).json({ error: "payoutDueDay must be a day from 1 to 28" });
+  const before = await loadFinanceRules();
+  const next = normalizeFinanceRules({ ...before, ...body, ...(body.payoutDueDay !== undefined ? { payoutDueDay: Number(body.payoutDueDay) } : {}) });
+  const [ex] = await db.select().from(appSettingsTable).where(eq(appSettingsTable.key, "finance"));
+  if (ex) await db.update(appSettingsTable).set({ value: next, updatedAt: new Date() }).where(eq(appSettingsTable.key, "finance"));
+  else await db.insert(appSettingsTable).values({ key: "finance", value: next });
+  await insertAuditLog({ action: "update", entity: "finance_rules", entityId: 0, details: { before, after: next }, performedBy: req.headers["x-user-id"] as string });
+  res.json({ ...next, note: "Bookings keep their saved split until they are saved again or recalculated; draft statements follow the rules on their next refresh." });
+});

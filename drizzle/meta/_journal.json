@@ -246,6 +246,20 @@
       "when": 1797400000000,
       "tag": "0034_audit_trigger_json_fix",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1797500000000,
+      "tag": "0035_statement_adjustments",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797600000000,
+      "tag": "0036_revoked_tokens",
+      "breakpoints": true
     }
   ]
 }

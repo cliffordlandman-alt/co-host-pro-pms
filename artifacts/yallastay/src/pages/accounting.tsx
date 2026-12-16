@@ -188,6 +188,13 @@ function StatementRow({ stmt, onStatusChange }: { stmt: any; onStatusChange: (id
                   <span className="text-red-500">− {aed(bal.paidByAirbnb,stmt.currency || "AED")}</span>
                 </div>
               </>}
+              {(() => { let adj = stmt.adjustments; if (typeof adj === "string") { try { adj = JSON.parse(adj); } catch { adj = []; } } return Array.isArray(adj) && adj.length > 0 ? (
+                <div className="rounded border border-amber-300 bg-amber-50 p-2 text-xs" data-testid="statement-adjustments">
+                  <div className="font-semibold text-amber-900">Adjustments from earlier closed months</div>
+                  {adj.map((a: any, i: number) => <div key={a.id ?? i} className="flex justify-between gap-2 text-amber-950"><span>{a.description ?? a.kind}{a.sourceMonth ? " (from " + a.sourceMonth + ")" : ""}</span><span>{Number(a.amount) < 0 ? "− " : "+ "}{aed(Math.abs(Number(a.amount)), stmt.currency || "AED")}</span></div>)}
+                  <div className="flex justify-between border-t border-amber-300 pt-1 font-medium text-amber-900"><span>Adjustments total (included in the payout)</span><span>{aed(Number(stmt.adjustmentsTotal || 0), stmt.currency || "AED")}</span></div>
+                </div>
+              ) : null; })()}
               <div className="flex justify-between font-semibold border-t pt-2 text-base">
                 <span>{bal.label}</span>
                 <span className={bal.owes ? "text-red-600" : "text-emerald-600"}>{bal.rounding ? <span title="Rounding difference, not paid either way" className="text-xs font-normal text-muted-foreground">difference {aed(bal.amount,stmt.currency || "AED")}</span> : bal.settled ? "Nothing owed" : aed(bal.amount,stmt.currency || "AED")}</span>
